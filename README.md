@@ -11,17 +11,32 @@ server and port.
 
 ## First-time setup (Windows)
 
-1. Install **Java 21 or newer** (the JDK) from https://adoptium.net if you don't have it.
-2. Install **Git** from https://git-scm.com/download/win if you don't have it.
-3. Open **Command Prompt** and download the app into your user folder:
+You need **Java 21 or newer** (JDK, from https://adoptium.net) and **Git**
+(https://git-scm.com/download/win).
 
-       cd %USERPROFILE%
-       git clone https://github.com/ubhat95/667Grand-305.git HomeApps
+1. Open **Command Prompt** and get the code (skip this if you already cloned it):
 
-4. **Moving from the old Stash folder?** Stop the old app (Ctrl+C in its window), then copy
-   its whole `data` folder into the new `HomeApps` folder. On first start your items and
-   photos are moved into the new database automatically.
-5. Double-click **`run.bat`** in the `HomeApps` folder. It prints something like:
+       cd %USERPROFILE%\git
+       git clone https://github.com/ubhat95/667Grand-305.git
+
+   This makes a folder called `667Grand-305`. Make sure you have the latest version:
+
+       cd %USERPROFILE%\git\667Grand-305
+       git checkout main
+       git pull
+
+2. Look inside `667Grand-305`. You should see the folders `lib`, `src`, `web` and the
+   files `README.md`, `run.bat` and `run.sh`. Windows often hides the `.bat` ending, so
+   `run.bat` may show up as just **run** (type "Windows Batch File").
+3. **Moving from the old Stash folder** (`%USERPROFILE%\Stash`): stop the old app (Ctrl+C
+   in its window), then copy its `data` folder into `667Grand-305`. On first start your
+   items and photos are moved into the new database automatically. You can do it from
+   Command Prompt:
+
+       xcopy /E /I %USERPROFILE%\Stash\data %USERPROFILE%\git\667Grand-305\data
+
+4. Start it: double-click **run** (`run.bat`), or in Command Prompt inside the folder type
+   `run.bat`. It prints something like:
 
        Stash  (42 items saved)
          On this computer:  http://localhost:8080/stash/
@@ -43,14 +58,15 @@ The old icon still opens, but shows a list of apps first.
 
 When there is a new version, stop the app (Ctrl+C), then in Command Prompt:
 
-    cd %USERPROFILE%\HomeApps
+    cd %USERPROFILE%\git\667Grand-305
+    git checkout main
     git pull
 
 and double-click `run.bat` again. Your data is never touched by updates.
 
 ## Your data
 
-Everything is in the `data` folder inside `HomeApps`:
+Everything is in the `data` folder inside `667Grand-305`:
 
 - `data\stash\stash.db`: all your items (a single SQLite database file)
 - `data\stash\photos\`: the item photos
