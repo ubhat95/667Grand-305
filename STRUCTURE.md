@@ -12,7 +12,7 @@ and every new app.
 ├─ STRUCTURE.md            this file (for people changing the code)
 ├─ pom.xml                 parent build: Java version, library versions, module list
 ├─ mvnw, mvnw.cmd, .mvn/   Maven wrapper: builds without installing Maven
-├─ start / stop / update  .bat (Windows) and .sh (Mac/Linux): run the server
+├─ start.bat, start.sh    stop any running server, clean build, start
 ├─ scripts/               helpers used by those scripts
 │
 ├─ host/                   shared server + Home page
@@ -63,7 +63,7 @@ and every new app.
    `<dependencyManagement>`). No jar files in git.
 6. **Shared code and assets** go in `host/`. Apps depend on `host` (scope `provided`) and
    never on each other.
-7. **The repo root** holds only build files, the start/stop/update scripts, docs and git
+7. **The repo root** holds only build files, the start scripts, docs and git
    settings. Helpers for those scripts go in `scripts/`.
 8. **Every app has a README** that says what it does, lists its API and describes its data.
 9. **Offline:** the single service worker is `host/.../static/sw.js` (scope `/`). Apps do not

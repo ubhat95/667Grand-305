@@ -19,7 +19,7 @@ import java.util.Properties;
 import java.util.UUID;
 
 /**
- * Lets start.bat / stop.bat check on and stop a running server.
+ * Lets start.bat check on and stop a running server.
  *
  * <p>While running, the server writes {@code target/server.properties} (port, process id and a
  * random token). {@code --stop} sends that token to {@code /_server/stop}, which only answers
@@ -61,7 +61,7 @@ final class ServerControl {
         new Thread(() -> System.exit(0)).start();   // runs the shutdown hooks, which save and close
     }
 
-    // ---------- from start.bat / stop.bat ----------
+    // ---------- from start.bat ----------
 
     /** The port of the server running from this folder, if one is. */
     static Optional<Integer> runningPort() {

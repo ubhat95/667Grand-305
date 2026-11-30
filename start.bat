@@ -1,19 +1,26 @@
 @echo off
-rem Builds every app fresh and starts the home server in its own (minimized) window.
+rem Starts the home server with the code you have now:
+rem   1. stops any server that is already running (so the new code is used),
+rem   2. builds everything from scratch,
+rem   3. starts the server in its own minimized "Home server" window.
+rem To stop the server, close that window.
 setlocal EnableDelayedExpansion
 cd /d "%~dp0"
 
+echo Stopping any running home server...
 if exist host\target\host-*.jar (
   call scripts\classpath.bat
-  java -cp "!CP!" home.HomeServer --status >nul 2>&1
-  if not errorlevel 1 (
-    echo Home server is already running:
-    java -cp "!CP!" home.HomeServer --status
-    goto :end
+  java -cp "!CP!" home.HomeServer --stop >nul 2>&1
+)
+rem Also stop an older server that was started another way and still holds port 8080.
+for /f "tokens=5" %%p in ('netstat -ano ^| findstr /r /c:":8080 .*LISTENING"') do (
+  tasklist /fi "PID eq %%p" /nh 2>nul | find /i "java" >nul && (
+    taskkill /pid %%p /f >nul 2>&1
+    echo Stopped an old server that was still running.
   )
 )
 
-echo Building (a clean build every time, nothing to delete by hand)...
+echo Building the latest code...
 call mvnw.cmd -q -DskipTests clean package
 if errorlevel 1 (
   echo.
@@ -34,9 +41,10 @@ goto :end
 
 :running
 echo.
-echo Home server is running in the minimized "Home server" window. Stop it with stop.bat.
+for /f "delims=" %%v in ('git log -1 "--format=%%h %%s" 2^>nul') do echo Running version: %%v
+echo Home server is running in the minimized "Home server" window. Close that window to stop it.
 java -cp "!CP!" home.HomeServer --status
 
 :end
 echo.
-if /i not "%~1"=="nopause" pause
+pause

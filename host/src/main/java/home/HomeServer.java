@@ -23,7 +23,7 @@ import java.util.concurrent.Executors;
  * </pre>
  *
  * Apps are found through {@link ServiceLoader} (see {@link App}). Each app keeps its saved
- * data in {@code apps/<id>/data}. Start with start.bat, stop with stop.bat.
+ * data in {@code apps/<id>/data}. Start with start.bat; close its window to stop.
  * Options: {@code --port 9090}, {@code --status}, {@code --stop}.
  */
 public final class HomeServer {
@@ -138,7 +138,7 @@ public final class HomeServer {
             System.out.println("    - " + app.title() + " at /" + app.id() + "/" + (st.isEmpty() ? "" : "  (" + st + ")"));
         }
         System.out.println();
-        System.out.println("  Leave this window open (you can minimize it). To stop: run stop.bat, or close this window.");
+        System.out.println("  Leave this window open (you can minimize it). To stop: close this window.");
         System.out.println();
     }
 
