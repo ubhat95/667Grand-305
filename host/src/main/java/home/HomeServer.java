@@ -23,7 +23,7 @@ import java.util.concurrent.Executors;
  * </pre>
  *
  * Apps are found through {@link ServiceLoader} (see {@link App}). Each app keeps its saved
- * data in {@code apps/<id>/data}. Start with start.bat; close its window to stop.
+ * data in {@code apps/<id>/data}. Start with launch.bat; close its window to stop.
  * Options: {@code --port 9090}, {@code --status}, {@code --stop}.
  */
 public final class HomeServer {
@@ -32,9 +32,19 @@ public final class HomeServer {
 
     public static void main(String[] args) throws Exception {
         List<String> flags = List.of(args);
+        if (flags.contains("--stop") || flags.contains("--status")) {
+            // Safety net for launch.bat: these quick checks never keep the window waiting.
+            Thread guard = new Thread(() -> {
+                try { Thread.sleep(15_000); } catch (InterruptedException e) { return; }
+                System.out.println("  Gave up waiting for the old server.");
+                Runtime.getRuntime().halt(2);
+            });
+            guard.setDaemon(true);
+            guard.start();
+        }
         if (flags.contains("--stop")) {
-            System.out.println(ServerControl.stopRunning() ? "  Home server stopped. Everything is saved." : "  Home server was not running.");
-            return;
+            System.out.println(ServerControl.stopRunning() ? "  Stopped the running home server." : "  No home server was running.");
+            System.exit(0);
         }
         Optional<Integer> running = ServerControl.runningPort();
         if (flags.contains("--status")) {

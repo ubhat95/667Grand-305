@@ -19,7 +19,7 @@ import java.util.Properties;
 import java.util.UUID;
 
 /**
- * Lets start.bat check on and stop a running server.
+ * Lets launch.bat check on and stop a running server.
  *
  * <p>While running, the server writes {@code target/server.properties} (port, process id and a
  * random token). {@code --stop} sends that token to {@code /_server/stop}, which only answers
@@ -42,6 +42,7 @@ final class ServerControl {
         Properties p = new Properties();
         p.setProperty("port", String.valueOf(port));
         p.setProperty("pid", String.valueOf(ProcessHandle.current().pid()));
+        ProcessHandle.current().info().startInstant().ifPresent(t -> p.setProperty("started", t.toString()));
         p.setProperty("token", token);
         Files.createDirectories(STATE.getParent());
         try (Writer w = Files.newBufferedWriter(STATE)) { p.store(w, "Running home server. Deleted when it stops."); }
@@ -58,10 +59,16 @@ final class ServerControl {
             return;
         }
         Http.sendText(ex, 200, "Stopping");
-        new Thread(() -> System.exit(0)).start();   // runs the shutdown hooks, which save and close
+        Thread halt = new Thread(() -> {               // if saving ever takes too long, end anyway
+            try { Thread.sleep(8_000); } catch (InterruptedException e) { return; }
+            Runtime.getRuntime().halt(0);
+        });
+        halt.setDaemon(true);
+        halt.start();
+        new Thread(() -> System.exit(0)).start();     // runs the shutdown hooks, which save and close
     }
 
-    // ---------- from start.bat ----------
+    // ---------- from launch.bat ----------
 
     /** The port of the server running from this folder, if one is. */
     static Optional<Integer> runningPort() {
@@ -71,26 +78,51 @@ final class ServerControl {
         return ping(port) ? Optional.of(port) : Optional.empty();
     }
 
-    /** Stops the running server. Returns false if none was running. */
+    /**
+     * Stops the running server. Returns false if none was running. Never waits more than
+     * about 10 seconds: a server that does not answer is ended, and a stale state file
+     * (left by a server that crashed) is removed without touching other programs.
+     */
     static boolean stopRunning() throws Exception {
         Properties p = readState();
         if (p == null) return false;
+        Optional<ProcessHandle> proc = ourProcess(p);
+        if (proc.isEmpty()) {                       // the server is already gone
+            Files.deleteIfExists(STATE);
+            return false;
+        }
         int port = Integer.parseInt(p.getProperty("port"));
-        long pid = Long.parseLong(p.getProperty("pid"));
         try {
             HttpRequest req = HttpRequest.newBuilder(URI.create("http://127.0.0.1:" + port + "/_server/stop"))
                 .header("X-Token", p.getProperty("token"))
                 .POST(HttpRequest.BodyPublishers.noBody())
-                .timeout(Duration.ofSeconds(5)).build();
+                .timeout(Duration.ofSeconds(3)).build();
             client().send(req, HttpResponse.BodyHandlers.discarding());
         } catch (IOException e) {
-            // Not answering: fall through and make sure the process is gone.
+            // Not answering: fall through and end the process.
         }
-        Optional<ProcessHandle> proc = ProcessHandle.of(pid);
-        for (int i = 0; i < 50 && proc.map(ProcessHandle::isAlive).orElse(false); i++) Thread.sleep(200);
-        if (proc.map(ProcessHandle::isAlive).orElse(false)) proc.get().destroy();
+        ProcessHandle h = proc.get();
+        try { h.onExit().get(5, java.util.concurrent.TimeUnit.SECONDS); }
+        catch (java.util.concurrent.TimeoutException e) {
+            h.destroyForcibly();
+            try { h.onExit().get(2, java.util.concurrent.TimeUnit.SECONDS); } catch (Exception ignored) {}
+        }
         Files.deleteIfExists(STATE);
-        return proc.isPresent();
+        return true;
+    }
+
+    /** The recorded server process, only if it is still the same process (ids get reused). */
+    private static Optional<ProcessHandle> ourProcess(Properties p) {
+        try {
+            Optional<ProcessHandle> h = ProcessHandle.of(Long.parseLong(p.getProperty("pid")));
+            if (h.isEmpty() || !h.get().isAlive()) return Optional.empty();
+            String started = p.getProperty("started");
+            Optional<java.time.Instant> actual = h.get().info().startInstant();
+            if (started != null && actual.isPresent() && !actual.get().toString().equals(started)) return Optional.empty();
+            return h;
+        } catch (RuntimeException e) {
+            return Optional.empty();
+        }
     }
 
     private static Properties readState() {

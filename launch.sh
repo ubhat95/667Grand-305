@@ -1,5 +1,5 @@
 #!/bin/sh
-# Starts the home server with the code you have now: stops any running server,
+# Launches the home server with the code you have now: stops any running server,
 # builds everything from scratch, and starts it in the background (log: target/server.log).
 # To stop: java -cp ... home.HomeServer --stop, or end the java process.
 cd "$(dirname "$0")" || exit 1

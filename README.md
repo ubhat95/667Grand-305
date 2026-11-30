@@ -27,8 +27,8 @@ automatically (that first start takes a minute or two and needs internet).
        git pull
 
 2. Look inside `667Grand-305`. You should see the folders `apps` and `host` and the
-   files `start.bat`, `README.md` and others. Windows often hides the `.bat` ending, so
-   it may show up as just **start**.
+   files `launch.bat`, `README.md` and others. Windows often hides the `.bat` ending, so
+   it may show up as just **launch**.
 3. **Moving from the old Stash folder** (`%USERPROFILE%\Stash`): stop the old app (Ctrl+C
    in its window), then copy its `data` folder to `667Grand-305\apps\stash\data`. On first
    start your items and photos are moved into the new database automatically. You can do
@@ -39,7 +39,7 @@ automatically (that first start takes a minute or two and needs internet).
    (If you already ran a newer version, don't copy anything: your saved items are moved
    to the right place on their own.)
 
-4. Double-click **start** (`start.bat`). The first time it downloads Maven and the
+4. Double-click **launch** (`launch.bat`). The first time it downloads Maven and the
    libraries, so it takes a minute or two and needs internet. It prints something like:
 
        Running version: 63a8193 Home page: glowing network background
@@ -51,12 +51,12 @@ If Windows asks, allow Java through the firewall on private networks.
 
 ## Starting, stopping, updating
 
-- **Start (or restart):** double-click `start.bat`. It stops any server that is already
+- **Start (or restart):** double-click `launch.bat`. It stops any server that is already
   running, builds the code you have from scratch, and starts the server in a minimized
   "Home server" window. It prints the version it is running.
 - **Stop:** close the "Home server" window. Everything is saved.
 - **Update:** in Command Prompt, `cd %USERPROFILE%\git\667Grand-305` then `git pull`, then
-  double-click `start.bat`. Check that "Running version" shows the newest change.
+  double-click `launch.bat`. Check that "Running version" shows the newest change.
 
 ## Put it on both iPhones (one icon for all apps)
 
@@ -87,9 +87,9 @@ searches that saved copy. Adding and editing come back once you reach the comput
 
 ## Options
 
-- Different port: `start.bat --port 9090`
-- Start automatically: press Win+R, type `shell:startup`, and put a shortcut to `start.bat` there.
-- Mac or Linux: use `./start.sh`.
+- Different port: `launch.bat --port 9090`
+- Start automatically: press Win+R, type `shell:startup`, and put a shortcut to `launch.bat` there.
+- Mac or Linux: use `./launch.sh`.
 
 ## For developers
 

@@ -1,5 +1,5 @@
 @echo off
-rem Starts the home server with the code you have now:
+rem Launches the home server with the code you have now:
 rem   1. stops any server that is already running (so the new code is used),
 rem   2. builds everything from scratch,
 rem   3. starts the server in its own minimized "Home server" window.
@@ -10,15 +10,16 @@ cd /d "%~dp0"
 echo Stopping any running home server...
 if exist host\target\host-*.jar (
   call scripts\classpath.bat
-  java -cp "!CP!" home.HomeServer --stop >nul 2>&1
+  java -cp "!CP!" home.HomeServer --stop
 )
-rem Also stop an older server that was started another way and still holds port 8080.
-for /f "tokens=5" %%p in ('netstat -ano ^| findstr /r /c:":8080 .*LISTENING"') do (
+rem Also end any Java program still holding port 8080 (for example an older server).
+for /f "tokens=5" %%p in ('netstat -ano -p tcp ^| findstr /r /c:":8080 .*LISTENING"') do (
   tasklist /fi "PID eq %%p" /nh 2>nul | find /i "java" >nul && (
     taskkill /pid %%p /f >nul 2>&1
-    echo Stopped an old server that was still running.
+    echo   Ended an old server that was still running.
   )
 )
+if exist target\server.properties del /q target\server.properties
 
 echo Building the latest code...
 call mvnw.cmd -q -DskipTests clean package
