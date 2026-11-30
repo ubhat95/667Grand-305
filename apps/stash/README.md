@@ -17,7 +17,8 @@ apps/stash/
 │  └─ Item.java            one item
 ├─ src/main/resources/
 │  ├─ META-INF/services/home.App
-│  └─ stash/static/        index.html, css/stash.css, js/stash.js, images/icon.png
+│  └─ stash/static/        index.html, css/stash.css, js/stash.js,
+│                           images/icon.png, images/bg-stargazer.webp (background)
 ├─ src/test/java/stash/    SearchTest, StorageTest
 └─ data/                   saved data, not in git
    ├─ db/stash.db

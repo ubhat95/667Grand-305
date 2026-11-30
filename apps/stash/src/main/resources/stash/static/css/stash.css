@@ -1,31 +1,33 @@
 /* Layout: one column, search pinned on top, answer card, then a list of labelled bins. */
 :root {
-  --bg: #eef1f4;
-  --surface: #ffffff;
-  --ink: #1b2129;
-  --muted: #66707d;
-  --line: #d9dee5;
-  --tape: #f5c518;       /* label-tape yellow */
-  --tape-ink: #2a2300;
-  --accent: #2357d8;
-  --danger: #c4312b;
+  /* Night-sky theme to match the gold stargazer background (images/bg-stargazer.webp). */
+  --bg: #0d0d10;                      /* inputs, thumbnails */
+  --surface: rgba(20, 20, 24, .86);   /* cards, see-through enough to hint the picture */
+  --ink: #f4efe2;
+  --muted: #b9b09a;
+  --line: rgba(242, 201, 76, .28);
+  --tape: #f2c94c;       /* label-tape gold */
+  --tape-ink: #1a1400;
+  --accent: #f2c94c;
+  --on-accent: #1a1400;
+  --danger: #ff6b62;
   --radius: 14px;
   --font: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", Roboto, sans-serif;
   --mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
-  color-scheme: light;
-}
-@media (prefers-color-scheme: dark) {
-  :root {
-    --bg: #14181d; --surface: #1e242b; --ink: #e9edf2; --muted: #9aa4b1;
-    --line: #2f3740; --tape: #e7b90f; --tape-ink: #1d1800; --accent: #7aa2ff; --danger: #ff6b62;
-    color-scheme: dark;
-  }
+  color-scheme: dark;
 }
 * { box-sizing: border-box; }
 [hidden] { display: none !important; }
 html, body { margin: 0; }
+html { background: #000; }
+/* Background picture, fixed behind everything (a pseudo-element, so it also stays put on iPhone),
+   with a dark wash on top so text and cards stay readable. */
+body::before {
+  content: ""; position: fixed; inset: 0; z-index: -1;
+  background: linear-gradient(rgba(0,0,0,.30), rgba(0,0,0,.72)), url(../images/bg-stargazer.webp) center 30% / cover no-repeat, #000;
+}
 body {
-  background: var(--bg); color: var(--ink); font: 16px/1.4 var(--font);
+  background: transparent; color: var(--ink); font: 16px/1.4 var(--font);
   padding-left: max(16px, env(safe-area-inset-left)); padding-right: max(16px, env(safe-area-inset-right));
   padding-bottom: calc(96px + env(safe-area-inset-bottom));
   -webkit-tap-highlight-color: transparent;
@@ -33,7 +35,9 @@ body {
 .wrap { max-width: 640px; margin: 0 auto; }
 
 header {
-  position: sticky; top: 0; z-index: 5; background: var(--bg);
+  position: sticky; top: 0; z-index: 5; background: rgba(0, 0, 0, .55);
+  -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px);
+  margin: 0 -16px; padding-left: 16px; padding-right: 16px;
   padding-top: calc(env(safe-area-inset-top) + 14px); padding-bottom: 12px;
 }
 .brand { display: flex; align-items: baseline; justify-content: space-between; margin-bottom: 10px; }
@@ -97,16 +101,16 @@ header {
 
 .fab {
   position: fixed; right: max(20px, env(safe-area-inset-right)); bottom: calc(20px + env(safe-area-inset-bottom));
-  background: var(--accent); color: #fff; border: 0; border-radius: 999px; padding: 15px 22px;
+  background: var(--accent); color: var(--on-accent); border: 0; border-radius: 999px; padding: 15px 22px;
   font: inherit; font-weight: 600; font-size: 17px; box-shadow: 0 6px 20px rgba(0,0,0,.18);
   display: flex; align-items: center; gap: 8px;
 }
-@media (prefers-color-scheme: dark) { .fab { color: #0b1020; } }
+
 
 /* Sheet */
-.scrim { position: fixed; inset: 0; background: rgba(0,0,0,.4); z-index: 20; }
+.scrim { position: fixed; inset: 0; background: rgba(0,0,0,.6); z-index: 20; }
 .sheet {
-  position: fixed; left: 0; right: 0; bottom: 0; z-index: 21; background: var(--surface);
+  position: fixed; left: 0; right: 0; bottom: 0; z-index: 21; background: #16161a; border-top: 1px solid var(--line);
   border-radius: 18px 18px 0 0; max-height: 92vh; overflow-y: auto;
   padding: 8px max(16px, env(safe-area-inset-right)) calc(20px + env(safe-area-inset-bottom)) max(16px, env(safe-area-inset-left));
   animation: up .22s ease-out;
@@ -134,8 +138,8 @@ input:focus, textarea:focus { outline: 2px solid var(--accent); outline-offset: 
   font: inherit; font-size: 16px; font-weight: 600; border-radius: 10px; padding: 12px 16px; border: 1px solid var(--line);
   background: var(--bg); color: var(--ink);
 }
-.btn.primary { background: var(--accent); border-color: var(--accent); color: #fff; font-size: 17px; padding: 14px; }
-@media (prefers-color-scheme: dark) { .btn.primary { color: #0b1020; } }
+.btn.primary { background: var(--accent); border-color: var(--accent); color: var(--on-accent); font-size: 17px; padding: 14px; }
+
 .btn.danger { color: var(--danger); background: none; border-color: transparent; }
 .btn.danger.confirm { background: var(--danger); color: #fff; }
 .err { color: var(--danger); font-size: 14px; min-height: 1em; }
