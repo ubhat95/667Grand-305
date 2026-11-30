@@ -1,0 +1,3 @@
+{ "name": "Stash", "short_name": "Stash", "start_url": "/", "display": "standalone",
+  "background_color": "#eef1f4", "theme_color": "#eef1f4",
+  "icons": [{ "src": "/icon.png", "sizes": "512x512", "type": "image/png" }] }
