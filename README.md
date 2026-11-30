@@ -27,8 +27,8 @@ automatically (that first start takes a minute or two and needs internet).
        git pull
 
 2. Look inside `667Grand-305`. You should see the folders `apps` and `host` and the
-   files `README.md`, `STRUCTURE.md`, `pom.xml`, `run.bat` and `run.sh`. Windows often hides the `.bat` ending, so
-   `run.bat` may show up as just **run** (type "Windows Batch File").
+   files `start.bat`, `stop.bat`, `update.bat`, `README.md` and others. Windows often hides
+   the `.bat` ending, so they may show up as just **start**, **stop** and **update**.
 3. **Moving from the old Stash folder** (`%USERPROFILE%\Stash`): stop the old app (Ctrl+C
    in its window), then copy its `data` folder to `667Grand-305\apps\stash\data`. On first
    start your items and photos are moved into the new database automatically. You can do
@@ -39,16 +39,25 @@ automatically (that first start takes a minute or two and needs internet).
    (If you already ran a newer version, don't copy anything: your saved items are moved
    to the right place on their own.)
 
-4. Start it: double-click **run** (`run.bat`), or in Command Prompt inside the folder type
-   `run.bat`. It prints something like:
+4. Double-click **start** (`start.bat`). The first time it downloads Maven and the
+   libraries, so it takes a minute or two and needs internet. It prints something like:
 
-       Home server is running with 1 app.
+       Home server is running in the minimized "Home server" window. Stop it with stop.bat.
          On this computer:  http://localhost:8080/
          On your iPhone:    http://192.168.1.23:8080/   (same Wi-Fi)
-         - Stash at /stash/  (42 items saved)
 
-Leave that window open while you use the app. Ctrl+C (or closing the window) stops it.
 If Windows asks, allow Java through the firewall on private networks.
+
+## Start, stop, update
+
+| Double-click  | What it does                                                              |
+|---------------|---------------------------------------------------------------------------|
+| `start.bat`   | builds everything fresh and starts the server in a minimized window      |
+| `stop.bat`    | stops the server cleanly, so everything is saved                          |
+| `update.bat`  | stops the server, gets the latest version from GitHub, and starts again   |
+
+Every start is a clean build, so there is nothing to delete by hand. Closing the minimized
+"Home server" window also stops the server safely.
 
 ## Put it on both iPhones (one icon for all apps)
 
@@ -60,16 +69,6 @@ If Windows asks, allow Java through the firewall on private networks.
 4. Do the same on the second iPhone. You both see and change the same list.
 
 If you added an older Stash icon before, delete it and use the Home icon instead.
-
-## Getting updates
-
-When there is a new version, stop the app (Ctrl+C), then in Command Prompt:
-
-    cd %USERPROFILE%\git\667Grand-305
-    git checkout main
-    git pull
-
-and double-click `run.bat` again. Your data is never touched by updates.
 
 ## Your data
 
@@ -89,9 +88,9 @@ searches that saved copy. Adding and editing come back once you reach the comput
 
 ## Options
 
-- Different port: `run.bat --port 9090`
-- Start automatically: press Win+R, type `shell:startup`, and put a shortcut to `run.bat` there.
-- Mac or Linux: run `./run.sh` instead of `run.bat`.
+- Different port: `start.bat --port 9090`
+- Start automatically: press Win+R, type `shell:startup`, and put a shortcut to `start.bat` there.
+- Mac or Linux: use `./start.sh`, `./stop.sh` and `./update.sh`.
 
 ## For developers
 

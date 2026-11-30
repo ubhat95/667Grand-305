@@ -12,7 +12,8 @@ and every new app.
 ├─ STRUCTURE.md            this file (for people changing the code)
 ├─ pom.xml                 parent build: Java version, library versions, module list
 ├─ mvnw, mvnw.cmd, .mvn/   Maven wrapper: builds without installing Maven
-├─ run.bat, run.sh         build and start everything
+├─ start / stop / update  .bat (Windows) and .sh (Mac/Linux): run the server
+├─ scripts/               helpers used by those scripts
 │
 ├─ host/                   shared server + Home page
 │  ├─ pom.xml
@@ -62,7 +63,8 @@ and every new app.
    `<dependencyManagement>`). No jar files in git.
 6. **Shared code and assets** go in `host/`. Apps depend on `host` (scope `provided`) and
    never on each other.
-7. **The repo root** holds only build files, run scripts, docs and git settings.
+7. **The repo root** holds only build files, the start/stop/update scripts, docs and git
+   settings. Helpers for those scripts go in `scripts/`.
 8. **Every app has a README** that says what it does, lists its API and describes its data.
 9. **Offline:** the single service worker is `host/.../static/sw.js` (scope `/`). Apps do not
    register their own. API calls must use a path containing `/api/` so they are never cached.
@@ -74,4 +76,4 @@ and every new app.
 2. Write a class implementing `home.App` and put its full name in
    `src/main/resources/META-INF/services/home.App`.
 3. Add `<module>apps/<id></module>` to the parent `pom.xml`.
-4. Run `run.bat`. The app gets a button on the Home page.
+4. Run `start.bat`. The app gets a button on the Home page.

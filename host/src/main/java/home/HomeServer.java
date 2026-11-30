@@ -23,14 +23,31 @@ import java.util.concurrent.Executors;
  * </pre>
  *
  * Apps are found through {@link ServiceLoader} (see {@link App}). Each app keeps its saved
- * data in {@code apps/<id>/data}. Start with run.bat (Windows) or ./run.sh.
- * Option: {@code --port 9090}
+ * data in {@code apps/<id>/data}. Start with start.bat, stop with stop.bat.
+ * Options: {@code --port 9090}, {@code --status}, {@code --stop}.
  */
 public final class HomeServer {
 
     private static final String STATIC = "/home/static/";
 
     public static void main(String[] args) throws Exception {
+        List<String> flags = List.of(args);
+        if (flags.contains("--stop")) {
+            System.out.println(ServerControl.stopRunning() ? "  Home server stopped. Everything is saved." : "  Home server was not running.");
+            return;
+        }
+        Optional<Integer> running = ServerControl.runningPort();
+        if (flags.contains("--status")) {
+            if (running.isPresent()) printAddresses(running.get());
+            else System.out.println("  Home server is not running.");
+            System.exit(running.isPresent() ? 0 : 1);
+        }
+        if (running.isPresent()) {
+            System.out.println("  Home server is already running.");
+            printAddresses(running.get());
+            return;
+        }
+
         int port = Integer.parseInt(option(args, "port", "8080"));
         Path appsDir = Path.of("apps").toAbsolutePath();
         List<App> apps = findApps();
@@ -39,6 +56,7 @@ public final class HomeServer {
         for (App app : apps)
             app.start(server, "/" + app.id() + "/", appsDir.resolve(app.id()).resolve("data"));
         server.createContext("/", ex -> Http.handle(ex, e -> handleRoot(e, apps)));
+        ServerControl.install(server, port);
         server.setExecutor(Executors.newFixedThreadPool(8));
         server.start();
 
@@ -105,18 +123,22 @@ public final class HomeServer {
         return System.getProperty(name, fallback);
     }
 
-    static void printBanner(int port, List<App> apps) {
-        System.out.println();
-        System.out.println("  Home server is running with " + apps.size() + (apps.size() == 1 ? " app." : " apps."));
+    static void printAddresses(int port) {
         System.out.println("    On this computer:  http://localhost:" + port + "/");
         for (String ip : lanAddresses())
             System.out.println("    On your iPhone:    http://" + ip + ":" + port + "/   (same Wi-Fi)");
+    }
+
+    static void printBanner(int port, List<App> apps) {
+        System.out.println();
+        System.out.println("  Home server is running with " + apps.size() + (apps.size() == 1 ? " app." : " apps."));
+        printAddresses(port);
         for (App app : apps) {
             String st = app.status();
             System.out.println("    - " + app.title() + " at /" + app.id() + "/" + (st.isEmpty() ? "" : "  (" + st + ")"));
         }
         System.out.println();
-        System.out.println("  Leave this window open. Press Ctrl+C to stop.");
+        System.out.println("  Leave this window open (you can minimize it). To stop: run stop.bat, or close this window.");
         System.out.println();
     }
 
