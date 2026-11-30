@@ -8,11 +8,14 @@ setlocal EnableDelayedExpansion
 cd /d "%~dp0"
 
 echo Stopping any running home server...
-if exist host\target\host-*.jar (
-  call scripts\classpath.bat
-  java -cp "!CP!" home.HomeServer --stop
+rem This step uses only Windows tools, never the old build: an old build does not know
+rem how to stop and would start a server instead.
+if exist target\server.properties (
+  for /f "usebackq eol=# tokens=1,* delims==" %%a in ("target\server.properties") do set "srv_%%a=%%b"
+  if defined srv_token curl -s -m 3 -X POST -H "X-Token: !srv_token!" http://127.0.0.1:!srv_port!/_server/stop >nul 2>&1
+  timeout /t 2 /nobreak >nul
 )
-rem Also end any Java program still holding port 8080 (for example an older server).
+rem End any Java program still holding port 8080 (an older server, or one that did not stop).
 for /f "tokens=5" %%p in ('netstat -ano -p tcp ^| findstr /r /c:":8080 .*LISTENING"') do (
   tasklist /fi "PID eq %%p" /nh 2>nul | find /i "java" >nul && (
     taskkill /pid %%p /f >nul 2>&1

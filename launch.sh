@@ -4,7 +4,14 @@
 # To stop: java -cp ... home.HomeServer --stop, or end the java process.
 cd "$(dirname "$0")" || exit 1
 . scripts/classpath.sh
-if ls host/target/host-*.jar >/dev/null 2>&1; then java -cp "$CP" home.HomeServer --stop >/dev/null 2>&1; fi
+# Stop without using the old build (an old build would start a server instead of stopping).
+if [ -f target/server.properties ]; then
+  port=$(sed -n 's/^port=//p' target/server.properties); token=$(sed -n 's/^token=//p' target/server.properties)
+  curl -s -m 3 -X POST -H "X-Token: $token" "http://127.0.0.1:$port/_server/stop" >/dev/null 2>&1; sleep 2
+  pid=$(sed -n 's/^pid=//p' target/server.properties)
+  if [ -n "$pid" ] && ps -p "$pid" -o args= 2>/dev/null | grep -q home.HomeServer; then kill "$pid"; sleep 1; fi
+  rm -f target/server.properties
+fi
 echo "Building the latest code..."
 ./mvnw -q -DskipTests clean package || { echo "Build failed. Is Java 21 or newer installed? https://adoptium.net"; exit 1; }
 mkdir -p target

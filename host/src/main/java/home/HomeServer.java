@@ -32,6 +32,13 @@ public final class HomeServer {
 
     public static void main(String[] args) throws Exception {
         List<String> flags = List.of(args);
+        for (int i = 0; i < args.length; i++) {
+            String f = args[i];
+            if (f.equals("--port")) { i++; continue; }
+            if (f.startsWith("--port=") || f.equals("--stop") || f.equals("--status")) continue;
+            System.out.println("  Unknown option: " + f + "   (options: --port 9090, --status, --stop)");
+            System.exit(2);
+        }
         if (flags.contains("--stop") || flags.contains("--status")) {
             // Safety net for launch.bat: these quick checks never keep the window waiting.
             Thread guard = new Thread(() -> {
