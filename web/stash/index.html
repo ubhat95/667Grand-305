@@ -11,7 +11,7 @@
 <meta name="theme-color" content="#eef1f4" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#14181d" media="(prefers-color-scheme: dark)">
 <link rel="apple-touch-icon" href="icon.png">
-<link rel="manifest" href="manifest.json">
+<link rel="manifest" href="../manifest.json">
 <style>
 /* Layout: one column, search pinned on top, answer card, then a list of labelled bins. */
 :root {
@@ -53,6 +53,9 @@ header {
 }
 .brand { display: flex; align-items: baseline; justify-content: space-between; margin-bottom: 10px; }
 .brand h1 { font-size: 28px; letter-spacing: -0.02em; margin: 0; }
+.brand .home { display: inline-flex; align-items: center; gap: 2px; color: var(--accent); text-decoration: none;
+  font-size: 15px; margin-bottom: 2px; padding: 6px 0; min-height: 32px; }
+.brand .home svg { width: 18px; height: 18px; }
 .brand .count { color: var(--muted); font-size: 14px; font-variant-numeric: tabular-nums; }
 
 .search { position: relative; }
@@ -161,7 +164,7 @@ input:focus, textarea:focus { outline: 2px solid var(--accent); outline-offset: 
 <body>
 <div class="wrap">
   <header>
-    <div class="brand"><h1>Stash</h1><span class="count" id="count"></span></div>
+    <div class="brand"><div class="title"><a class="home" href="../" aria-label="All apps"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m15 5-7 7 7 7"/></svg>Apps</a><h1>Stash</h1></div><span class="count" id="count"></span></div>
     <div class="search">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
       <input id="q" type="search" placeholder="Where is my…" autocomplete="off" autocorrect="off" enterkeyhint="search" aria-label="Search your things">
@@ -461,7 +464,7 @@ refreshAll();
 // Pick up things the other person added when you come back to the app.
 document.addEventListener('visibilitychange', () => { if (!document.hidden) refreshAll(); });
 window.addEventListener('online', refreshAll);
-if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
+if ('serviceWorker' in navigator) navigator.serviceWorker.register('../sw.js').catch(() => {});
 </script>
 </body>
 </html>

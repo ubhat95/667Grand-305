@@ -55,7 +55,7 @@ public class HomeServer {
         HttpServer server = HttpServer.create(new InetSocketAddress("0.0.0.0", port), 0);
         for (App app : apps)
             app.start(server, "/" + app.path() + "/", data, web.resolve(app.path()));
-        server.createContext("/", ex -> wrap(ex, e -> handleRoot(e, apps)));
+        server.createContext("/", ex -> wrap(ex, e -> handleRoot(e, apps, web)));
         server.setExecutor(Executors.newFixedThreadPool(8));
         server.start();
 
@@ -96,42 +96,91 @@ public class HomeServer {
         return m;
     }
 
-    // ---------- start page ----------
+    // ---------- start page (the one icon on your phone's home screen) ----------
 
-    /** A tiny script that removes the old app (which lived at "/") from phones that installed it. */
-    static final String RETIRE_OLD_SW =
-        "self.addEventListener('install', () => self.skipWaiting());\n" +
-        "self.addEventListener('activate', e => e.waitUntil(" +
-        "caches.keys().then(ks => Promise.all(ks.map(k => caches.delete(k))))" +
-        ".then(() => self.registration.unregister())));\n";
+    /**
+     * One service worker for the start page and every app, so the single home screen icon
+     * keeps working offline. It saves each page as it loads (network first, saved copy when
+     * the computer can't be reached) and never saves api/ or photos/ requests.
+     */
+    static String serviceWorker(List<App> apps) {
+        StringBuilder shell = new StringBuilder("'/', '/manifest.json', '/icon.png'");
+        StringBuilder roots = new StringBuilder();
+        for (App app : apps) {
+            String b = "/" + app.path() + "/";
+            shell.append(", '").append(b).append("', '").append(b).append("icon.png'");
+            roots.append(roots.length() == 0 ? "" : ", ").append("'").append(b).append("'");
+        }
+        return """
+            const CACHE = 'home-v1';
+            const SHELL = [%s];
+            const APPS = [%s];
+            self.addEventListener('install', e => {
+              e.waitUntil(caches.open(CACHE).then(c => Promise.all(SHELL.map(u => c.add(u).catch(() => {})))));
+              self.skipWaiting();
+            });
+            self.addEventListener('activate', e => {
+              e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k !== CACHE).map(k => caches.delete(k)))));
+              self.clients.claim();
+            });
+            self.addEventListener('fetch', e => {
+              const url = new URL(e.request.url);
+              if (e.request.method !== 'GET' || url.origin !== location.origin) return;
+              if (/\\/(api|photos)\\//.test(url.pathname)) return;
+              e.respondWith(fetch(e.request).then(r => {
+                if (r.ok && r.type === 'basic') { const copy = r.clone(); caches.open(CACHE).then(c => c.put(e.request, copy)); }
+                return r;
+              }).catch(async () => {
+                const hit = await caches.match(e.request, { ignoreSearch: true });
+                if (hit) return hit;
+                if (e.request.mode === 'navigate') {
+                  const app = APPS.find(a => url.pathname.startsWith(a));
+                  return (app && await caches.match(app)) || caches.match('/');
+                }
+                return Response.error();
+              }));
+            });
+            """.formatted(shell, roots);
+    }
 
-    static void handleRoot(HttpExchange ex, List<App> apps) throws IOException {
+    static void handleRoot(HttpExchange ex, List<App> apps, Path web) throws IOException {
         String path = ex.getRequestURI().getPath();
         for (App app : apps) {
             if (path.equals("/" + app.path())) { redirect(ex, "/" + app.path() + "/"); return; }
         }
-        // Old phone bookmarks from before apps had their own paths.
-        if (path.equals("/index.html")) { redirect(ex, "/stash/"); return; }
-        if (path.equals("/sw.js")) { send(ex, 200, "text/javascript; charset=utf-8", RETIRE_OLD_SW.getBytes(StandardCharsets.UTF_8)); return; }
+        if (path.equals("/index.html")) { redirect(ex, "/"); return; }
+        if (path.equals("/sw.js")) { send(ex, 200, "text/javascript; charset=utf-8", serviceWorker(apps).getBytes(StandardCharsets.UTF_8)); return; }
+        if (path.equals("/manifest.json") || path.equals("/icon.png")) { serveStatic(ex, "/", web); return; }
         if (!path.equals("/")) { send(ex, 404, "text/plain; charset=utf-8", "Not found".getBytes(StandardCharsets.UTF_8)); return; }
 
         StringBuilder list = new StringBuilder();
         for (App app : apps)
-            list.append("<a href=\"/").append(app.path()).append("/\"><b>").append(html(app.title()))
-                .append("</b><span>").append(html(app.blurb())).append("</span></a>");
+            list.append("<a class=\"app\" href=\"/").append(app.path()).append("/\"><img src=\"/").append(app.path())
+                .append("/icon.png\" alt=\"\"><span><b>").append(html(app.title())).append("</b><small>")
+                .append(html(app.blurb())).append("</small></span></a>");
         String page = """
             <!doctype html><html lang="en"><head><meta charset="utf-8">
-            <meta name="viewport" content="width=device-width, initial-scale=1">
+            <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
             <title>Home apps</title>
+            <meta name="apple-mobile-web-app-capable" content="yes">
+            <meta name="mobile-web-app-capable" content="yes">
+            <meta name="apple-mobile-web-app-title" content="Home">
+            <meta name="theme-color" content="#eef1f4">
+            <link rel="apple-touch-icon" href="/icon.png">
+            <link rel="manifest" href="/manifest.json">
             <style>
               :root { color-scheme: light dark; --bg:#eef1f4; --card:#fff; --ink:#1d2329; --muted:#5d6872; }
               @media (prefers-color-scheme: dark) { :root { --bg:#14181c; --card:#20262c; --ink:#e8ecef; --muted:#9aa5ae; } }
+              * { box-sizing: border-box; }
               body { margin:0; background:var(--bg); color:var(--ink); font:17px/1.4 -apple-system, system-ui, sans-serif; }
-              main { max-width:520px; margin:0 auto; padding:32px 16px; }
-              h1 { font-size:28px; margin:0 0 20px; }
-              a { display:block; background:var(--card); color:inherit; text-decoration:none; padding:16px 18px;
-                  border-radius:14px; margin-bottom:12px; }
-              a span { display:block; color:var(--muted); font-size:15px; margin-top:2px; }
+              main { max-width:520px; margin:0 auto; padding:calc(24px + env(safe-area-inset-top)) 16px 32px; }
+              h1 { font-size:28px; letter-spacing:-0.02em; margin:0 0 20px; }
+              .app { display:flex; align-items:center; gap:14px; background:var(--card); color:inherit; text-decoration:none;
+                     padding:14px 16px; border-radius:16px; margin-bottom:12px; }
+              .app:active { opacity:.7; }
+              .app img { width:56px; height:56px; border-radius:13px; flex:none; }
+              .app b { display:block; font-size:19px; }
+              .app small { display:block; color:var(--muted); font-size:15px; margin-top:2px; }
             </style>
             <script>if ('serviceWorker' in navigator) navigator.serviceWorker.register('/sw.js').catch(() => {});</script>
             </head><body><main><h1>Home apps</h1>%s</main></body></html>
