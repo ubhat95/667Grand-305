@@ -1,3 +1,5 @@
+package home;
+
 import com.sun.net.httpserver.HttpExchange;
 import com.sun.net.httpserver.HttpServer;
 
@@ -18,56 +20,65 @@ import java.util.concurrent.Executors;
 /**
  * One small web server on your home computer that hosts several apps, each at its own path:
  *
- *   http://your-computer:8080/          list of apps
+ *   http://your-computer:8080/          Home page with a button per app
  *   http://your-computer:8080/stash/    Stash (home inventory)
  *
- * To add another app: write a class that implements {@link App} (see StashApp), put its web
- * files in web/<path>/, and add it to the APPS list in main().
+ * Every folder in apps/ that has an app.properties file is an app. The folder name is its
+ * address (apps/stash -> /stash/), and app.properties names the class that starts it:
  *
- * Start with run.bat (Windows) or ./run.sh (Mac/Linux).
- * Options:  --port 9090   --data C:\somewhere\data
+ *   class=stash.StashApp
+ *
+ * Each app keeps everything in its own folder: src/ (code), web/ (pages, icon) and data/
+ * (saved data, not in git). Start with run.bat (Windows) or ./run.sh (Mac/Linux).
+ * Option:  --port 9090
  */
 public class HomeServer {
 
-    /** An app hosted under /{path}/. */
-    interface App {
-        String path();                 // URL path and folder name, e.g. "stash"
-        String title();                // shown on the start page
+    /** An app hosted under /{folder name}/. */
+    public interface App {
+        String title();                // shown on the Home page
         String blurb();                // one line under the title
-        /** Set up storage and add the app's handlers. base is "/stash/". */
-        void start(HttpServer server, String base, Path dataDir, Path webDir) throws Exception;
+        /**
+         * Set up storage and add the app's handlers under base (e.g. "/stash/").
+         * appDir is the app's own folder (apps/stash): its pages are in appDir/web and it
+         * should keep its saved data in appDir/data.
+         */
+        void start(HttpServer server, String base, Path appDir) throws Exception;
         /** One line printed at startup, e.g. "12 items saved". */
         default String status() { return ""; }
         default void stop() {}
     }
 
+    /** An app plus the folder name it was found in. */
+    record Hosted(String path, App app) {
+        String title() { return app.title(); }
+        String blurb() { return app.blurb(); }
+    }
+
     public static void main(String[] args) throws Exception {
         Map<String, String> opts = parseArgs(args);
         int port = Integer.parseInt(opts.getOrDefault("port", System.getProperty("port", "8080")));
-        Path data = Path.of(opts.getOrDefault("data", System.getProperty("dataDir", "data"))).toAbsolutePath();
-        Path web = Path.of(opts.getOrDefault("web", System.getProperty("webDir", "web"))).toAbsolutePath();
+        Path appsDir = Path.of("apps").toAbsolutePath();
+        Path web = Path.of("host", "web").toAbsolutePath();
 
-        List<App> apps = List.of(
-            new StashApp()
-            // , new SomeOtherApp()
-        );
+        List<Hosted> apps = findApps(appsDir);
 
         HttpServer server = HttpServer.create(new InetSocketAddress("0.0.0.0", port), 0);
-        for (App app : apps)
-            app.start(server, "/" + app.path() + "/", data, web.resolve(app.path()));
+        for (Hosted h : apps)
+            h.app().start(server, "/" + h.path() + "/", appsDir.resolve(h.path()));
         server.createContext("/", ex -> wrap(ex, e -> handleRoot(e, apps, web)));
         server.setExecutor(Executors.newFixedThreadPool(8));
         server.start();
 
         List<String> ips = lanAddresses();
         System.out.println();
-        System.out.println("  Home server is running.  Data folder: " + data);
-        for (App app : apps) {
-            System.out.println();
-            System.out.println("  " + app.title() + (app.status().isEmpty() ? "" : "  (" + app.status() + ")"));
-            System.out.println("    On this computer:  http://localhost:" + port + "/" + app.path() + "/");
-            for (String ip : ips)
-                System.out.println("    On your iPhone:    http://" + ip + ":" + port + "/" + app.path() + "/   (same Wi-Fi)");
+        System.out.println("  Home server is running with " + apps.size() + (apps.size() == 1 ? " app." : " apps."));
+        System.out.println("    On this computer:  http://localhost:" + port + "/");
+        for (String ip : ips)
+            System.out.println("    On your iPhone:    http://" + ip + ":" + port + "/   (same Wi-Fi)");
+        for (Hosted h : apps) {
+            String st = h.app().status();
+            System.out.println("    - " + h.title() + " at /" + h.path() + "/" + (st.isEmpty() ? "" : "  (" + st + ")"));
         }
         System.out.println();
         System.out.println("  Leave this window open. Press Ctrl+C to stop.");
@@ -76,11 +87,35 @@ public class HomeServer {
         CountDownLatch done = new CountDownLatch(1);
         Runtime.getRuntime().addShutdownHook(new Thread(() -> {
             server.stop(0);
-            for (App app : apps) app.stop();
+            for (Hosted h : apps) h.app().stop();
             System.out.println("  Stopped. Everything is saved.");
             done.countDown();
         }));
         done.await();
+    }
+
+    /** Finds apps/<name>/app.properties and creates each app's class. */
+    static List<Hosted> findApps(Path appsDir) throws IOException {
+        List<Hosted> out = new ArrayList<>();
+        if (!Files.isDirectory(appsDir)) return out;
+        List<Path> dirs;
+        try (var s = Files.list(appsDir)) { dirs = s.filter(Files::isDirectory).sorted().toList(); }
+        for (Path dir : dirs) {
+            Path props = dir.resolve("app.properties");
+            String name = dir.getFileName().toString();
+            if (!Files.isRegularFile(props)) continue;
+            if (!name.matches("[a-z0-9-]+")) { System.err.println("  Skipping apps/" + name + ": use lowercase letters, digits or - in app folder names."); continue; }
+            Properties p = new Properties();
+            try (var in = Files.newBufferedReader(props)) { p.load(in); }
+            String cls = p.getProperty("class", "").strip();
+            try {
+                App app = (App) Class.forName(cls).getDeclaredConstructor().newInstance();
+                out.add(new Hosted(name, app));
+            } catch (ReflectiveOperationException | ClassCastException e) {
+                System.err.println("  Skipping apps/" + name + ": could not start class '" + cls + "' (" + e + ")");
+            }
+        }
+        return out;
     }
 
     static Map<String, String> parseArgs(String[] args) {
@@ -103,10 +138,10 @@ public class HomeServer {
      * keeps working offline. It saves each page as it loads (network first, saved copy when
      * the computer can't be reached) and never saves api/ or photos/ requests.
      */
-    static String serviceWorker(List<App> apps) {
+    static String serviceWorker(List<Hosted> apps) {
         StringBuilder shell = new StringBuilder("'/', '/manifest.json', '/icon.png', '/bg-waves.svg', '/bg-wide.webp'");
         StringBuilder roots = new StringBuilder();
-        for (App app : apps) {
+        for (Hosted app : apps) {
             String b = "/" + app.path() + "/";
             shell.append(", '").append(b).append("', '").append(b).append("icon.png'");
             roots.append(roots.length() == 0 ? "" : ", ").append("'").append(b).append("'");
@@ -143,9 +178,9 @@ public class HomeServer {
             """.formatted(shell, roots);
     }
 
-    static void handleRoot(HttpExchange ex, List<App> apps, Path web) throws IOException {
+    static void handleRoot(HttpExchange ex, List<Hosted> apps, Path web) throws IOException {
         String path = ex.getRequestURI().getPath();
-        for (App app : apps) {
+        for (Hosted app : apps) {
             if (path.equals("/" + app.path())) { redirect(ex, "/" + app.path() + "/"); return; }
         }
         if (path.equals("/index.html")) { redirect(ex, "/"); return; }
@@ -154,7 +189,7 @@ public class HomeServer {
         if (!path.equals("/")) { send(ex, 404, "text/plain; charset=utf-8", "Not found".getBytes(StandardCharsets.UTF_8)); return; }
 
         StringBuilder list = new StringBuilder();
-        for (App app : apps)
+        for (Hosted app : apps)
             list.append("<a class=\"app\" href=\"/").append(app.path()).append("/\"><img src=\"/").append(app.path())
                 .append("/icon.png\" alt=\"\"><span><b>").append(html(app.title())).append("</b><small>")
                 .append(html(app.blurb())).append("</small></span></a>");
@@ -198,9 +233,9 @@ public class HomeServer {
 
     // ---------- shared helpers for apps ----------
 
-    interface IOHandler { void handle(HttpExchange ex) throws Exception; }
+    public interface IOHandler { void handle(HttpExchange ex) throws Exception; }
 
-    static void wrap(HttpExchange ex, IOHandler h) {
+    public static void wrap(HttpExchange ex, IOHandler h) {
         try { h.handle(ex); }
         catch (Exception e) {
             System.err.println("Error on " + ex.getRequestURI() + ": " + e);
@@ -208,7 +243,7 @@ public class HomeServer {
         }
     }
 
-    static void send(HttpExchange ex, int code, String type, byte[] body) throws IOException {
+    public static void send(HttpExchange ex, int code, String type, byte[] body) throws IOException {
         ex.getResponseHeaders().set("Content-Type", type);
         if (!ex.getResponseHeaders().containsKey("Cache-Control"))
             ex.getResponseHeaders().set("Cache-Control", "no-store");
@@ -217,11 +252,11 @@ public class HomeServer {
         ex.close();
     }
 
-    static void sendJson(HttpExchange ex, int code, String json) throws IOException {
+    public static void sendJson(HttpExchange ex, int code, String json) throws IOException {
         send(ex, code, "application/json; charset=utf-8", json.getBytes(StandardCharsets.UTF_8));
     }
 
-    static void redirect(HttpExchange ex, String to) throws IOException {
+    public static void redirect(HttpExchange ex, String to) throws IOException {
         ex.getResponseHeaders().set("Location", to);
         send(ex, 302, "text/plain", new byte[0]);
     }
@@ -232,7 +267,7 @@ public class HomeServer {
         "json", "application/manifest+json", "jpg", "image/jpeg", "webp", "image/webp");
 
     /** Serves a file from webDir for a path under base ("/stash/" serves index.html). */
-    static void serveStatic(HttpExchange ex, String base, Path webDir) throws IOException {
+    public static void serveStatic(HttpExchange ex, String base, Path webDir) throws IOException {
         String rel = ex.getRequestURI().getPath().substring(base.length());
         if (rel.isEmpty()) rel = "index.html";
         Path p = webDir.resolve(rel).normalize();
@@ -241,7 +276,7 @@ public class HomeServer {
         send(ex, 200, TYPES.getOrDefault(ext, "application/octet-stream"), Files.readAllBytes(p));
     }
 
-    static Map<String, String> parseForm(String body) {
+    public static Map<String, String> parseForm(String body) {
         Map<String, String> m = new HashMap<>();
         if (body == null || body.isEmpty()) return m;
         for (String pair : body.split("&")) {
@@ -254,7 +289,7 @@ public class HomeServer {
     }
 
     /** A JSON string literal. */
-    static String js(String s) {
+    public static String js(String s) {
         if (s == null) return "\"\"";
         StringBuilder b = new StringBuilder("\"");
         for (char c : s.toCharArray()) {
@@ -271,7 +306,7 @@ public class HomeServer {
         return b.append('"').toString();
     }
 
-    static String html(String s) {
+    public static String html(String s) {
         return s.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;").replace("\"", "&quot;");
     }
 

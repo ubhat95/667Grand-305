@@ -1,5 +1,7 @@
-data/
 build/
 *.class
 .DS_Store
 Thumbs.db
+# Saved data stays on your computer, never in git
+data/
+apps/*/data/

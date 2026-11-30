@@ -1,3 +1,5 @@
+package stash;
+
 import com.sun.net.httpserver.HttpExchange;
 import com.sun.net.httpserver.HttpServer;
 
@@ -13,12 +15,14 @@ import java.sql.*;
 import java.util.*;
 import java.util.stream.Collectors;
 
+import home.HomeServer;
+
 
 /**
  * Stash: remember what you have and where it is.
  *
- * Items live in data/stash/stash.db (SQLite), photos in data/stash/photos/.
- * On first start, an older data/items.tsv (and data/photos/) is imported automatically.
+ * Everything lives in this app's folder: items in data/stash.db (SQLite), photos in
+ * data/photos/. Data from older versions is moved in automatically on first start.
  *
  * API (all under /stash/):
  *   GET  api/items?q=...          list or search items
@@ -27,13 +31,12 @@ import java.util.stream.Collectors;
  *   POST api/items/{id}/delete    delete
  *   GET  photos/{id}.jpg          photo
  */
-final class StashApp implements HomeServer.App {
+public final class StashApp implements HomeServer.App {
 
     private Path dir, photos, webDir;
     private Connection db;
     private String base;
 
-    public String path() { return "stash"; }
     public String title() { return "Stash"; }
     public String blurb() { return "What you have and where it is"; }
 
@@ -45,11 +48,13 @@ final class StashApp implements HomeServer.App {
 
     // ---------- setup ----------
 
-    public void start(HttpServer server, String base, Path dataRoot, Path webDir) throws Exception {
+    public void start(HttpServer server, String base, Path appDir) throws Exception {
         this.base = base;
-        this.webDir = webDir;
-        this.dir = dataRoot.resolve("stash");
+        this.webDir = appDir.resolve("web");
+        this.dir = appDir.resolve("data");
         this.photos = dir.resolve("photos");
+        Path repoRoot = appDir.getParent().getParent();
+        moveFromSharedDataFolder(repoRoot.resolve("data").resolve("stash"));
         Files.createDirectories(photos);
 
         db = DriverManager.getConnection("jdbc:sqlite:" + dir.resolve("stash.db"));
@@ -66,11 +71,30 @@ final class StashApp implements HomeServer.App {
                   updated   INTEGER NOT NULL
                 )""");
         }
-        importOldFiles(dataRoot);
+        importOldFiles(dir);                        // items.tsv copied straight into apps/stash/data
+        importOldFiles(repoRoot.resolve("data"));   // or into the top-level data folder
 
         server.createContext(base + "api/items", ex -> HomeServer.wrap(ex, this::handleApi));
         server.createContext(base + "photos/", ex -> HomeServer.wrap(ex, this::handlePhoto));
         server.createContext(base, ex -> HomeServer.wrap(ex, e -> HomeServer.serveStatic(e, base, webDir)));
+    }
+
+    /** Earlier this week data lived in <repo>/data/stash/. Move it into this app's folder. */
+    private void moveFromSharedDataFolder(Path old) throws IOException {
+        if (!Files.exists(old.resolve("stash.db")) || Files.exists(dir.resolve("stash.db"))) return;
+        Files.createDirectories(dir);
+        Files.move(old.resolve("stash.db"), dir.resolve("stash.db"));
+        Path oldPhotos = old.resolve("photos");
+        if (Files.isDirectory(oldPhotos)) {
+            Files.createDirectories(photos);
+            try (DirectoryStream<Path> ds = Files.newDirectoryStream(oldPhotos)) {
+                for (Path p : ds) {
+                    Path to = photos.resolve(p.getFileName().toString());
+                    if (!Files.exists(to)) Files.move(p, to);
+                }
+            }
+        }
+        System.out.println("  Stash: moved your data from " + old + " into " + dir);
     }
 
     public String status() {
@@ -82,7 +106,7 @@ final class StashApp implements HomeServer.App {
         try { if (db != null) db.close(); } catch (SQLException ignored) {}
     }
 
-    /** One-time import from the old text file format (data/items.tsv + data/photos/). */
+    /** One-time import from the first version's files (folder/items.tsv + folder/photos/). */
     private synchronized void importOldFiles(Path dataRoot) throws Exception {
         Path tsv = dataRoot.resolve("items.tsv");
         if (!Files.exists(tsv)) return;
