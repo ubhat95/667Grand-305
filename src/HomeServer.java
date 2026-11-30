@@ -104,7 +104,7 @@ public class HomeServer {
      * the computer can't be reached) and never saves api/ or photos/ requests.
      */
     static String serviceWorker(List<App> apps) {
-        StringBuilder shell = new StringBuilder("'/', '/manifest.json', '/icon.png'");
+        StringBuilder shell = new StringBuilder("'/', '/manifest.json', '/icon.png', '/bg-waves.svg', '/bg-wide.webp'");
         StringBuilder roots = new StringBuilder();
         for (App app : apps) {
             String b = "/" + app.path() + "/";
@@ -112,7 +112,7 @@ public class HomeServer {
             roots.append(roots.length() == 0 ? "" : ", ").append("'").append(b).append("'");
         }
         return """
-            const CACHE = 'home-v1';
+            const CACHE = 'home-v2';
             const SHELL = [%s];
             const APPS = [%s];
             self.addEventListener('install', e => {
@@ -150,7 +150,7 @@ public class HomeServer {
         }
         if (path.equals("/index.html")) { redirect(ex, "/"); return; }
         if (path.equals("/sw.js")) { send(ex, 200, "text/javascript; charset=utf-8", serviceWorker(apps).getBytes(StandardCharsets.UTF_8)); return; }
-        if (path.equals("/manifest.json") || path.equals("/icon.png")) { serveStatic(ex, "/", web); return; }
+        if (path.matches("/[a-z-]+\\.(json|png|svg|webp)")) { serveStatic(ex, "/", web); return; }
         if (!path.equals("/")) { send(ex, 404, "text/plain; charset=utf-8", "Not found".getBytes(StandardCharsets.UTF_8)); return; }
 
         StringBuilder list = new StringBuilder();
@@ -169,13 +169,21 @@ public class HomeServer {
             <link rel="apple-touch-icon" href="/icon.png">
             <link rel="manifest" href="/manifest.json">
             <style>
-              :root { color-scheme: light dark; --bg:#eef1f4; --card:#fff; --ink:#1d2329; --muted:#5d6872; }
-              @media (prefers-color-scheme: dark) { :root { --bg:#14181c; --card:#20262c; --ink:#e8ecef; --muted:#9aa5ae; } }
+              /* Phone: ocean waves. Computer (wide screen): the pink mountain scene. */
+              :root { color-scheme: light; --ink:#10283a; --muted:#4b6070; }
               * { box-sizing: border-box; }
-              body { margin:0; background:var(--bg); color:var(--ink); font:17px/1.4 -apple-system, system-ui, sans-serif; }
+              html { min-height:100%%; background:#7fd8ee; }
+              body { margin:0; min-height:100vh; min-height:100dvh; color:var(--ink);
+                     font:17px/1.4 -apple-system, system-ui, sans-serif;
+                     background: url(/bg-waves.svg) bottom / 100%% 42%% no-repeat, linear-gradient(#bdf0ff, #7fd8ee); }
+              @media (min-width: 760px) {
+                html { background:#f2d6d2; }
+                body { background: url(/bg-wide.webp) center bottom / cover no-repeat fixed, #f2d6d2; }
+              }
               main { max-width:520px; margin:0 auto; padding:calc(24px + env(safe-area-inset-top)) 16px 32px; }
               h1 { font-size:28px; letter-spacing:-0.02em; margin:0 0 20px; }
-              .app { display:flex; align-items:center; gap:14px; background:var(--card); color:inherit; text-decoration:none;
+              .app { display:flex; align-items:center; gap:14px; background:rgba(255,255,255,.88);
+                     -webkit-backdrop-filter:blur(10px); backdrop-filter:blur(10px); box-shadow:0 2px 10px rgba(16,40,58,.10); color:inherit; text-decoration:none;
                      padding:14px 16px; border-radius:16px; margin-bottom:12px; }
               .app:active { opacity:.7; }
               .app img { width:56px; height:56px; border-radius:13px; flex:none; }
@@ -221,7 +229,7 @@ public class HomeServer {
     static final Map<String, String> TYPES = Map.of(
         "html", "text/html; charset=utf-8", "js", "text/javascript; charset=utf-8",
         "css", "text/css; charset=utf-8", "png", "image/png", "svg", "image/svg+xml",
-        "json", "application/manifest+json", "jpg", "image/jpeg");
+        "json", "application/manifest+json", "jpg", "image/jpeg", "webp", "image/webp");
 
     /** Serves a file from webDir for a path under base ("/stash/" serves index.html). */
     static void serveStatic(HttpExchange ex, String base, Path webDir) throws IOException {
