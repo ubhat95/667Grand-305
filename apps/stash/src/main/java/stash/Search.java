@@ -52,7 +52,8 @@ final class Search {
 
     /** How well an item matches; 0 means no match. Every term must match; name hits count most. */
     static int score(Item it, List<String> terms) {
-        List<String> name = words(it.name), loc = words(it.location), notes = words(it.notes);
+        List<String> name = words(it.name), notes = words(it.notes);
+        List<String> loc = words(it.room + " " + it.location);
         int total = 0;
         for (String t : terms) {
             int s = 0;

@@ -124,13 +124,22 @@ header {
 .link { background: none; border: 0; color: var(--accent); font: inherit; font-size: 17px; padding: 8px 4px; }
 form { display: grid; gap: 14px; }
 label { display: grid; gap: 6px; font-size: 14px; color: var(--muted); font-weight: 500; }
-input[type=text], textarea {
+input[type=text], textarea, select {
   font: inherit; font-size: 17px; color: var(--ink); background: var(--bg);
   border: 1px solid var(--line); border-radius: 10px; padding: 12px; width: 100%;
   -webkit-appearance: none; appearance: none;
 }
 textarea { min-height: 72px; resize: vertical; }
-input:focus, textarea:focus { outline: 2px solid var(--accent); outline-offset: 0; }
+select {
+  min-width: 0; padding-right: 34px; text-overflow: ellipsis;
+  background-image: linear-gradient(45deg, transparent 50%, var(--accent) 50%), linear-gradient(135deg, var(--accent) 50%, transparent 50%);
+  background-position: calc(100% - 18px) 52%, calc(100% - 12px) 52%;
+  background-size: 6px 6px; background-repeat: no-repeat;
+}
+select:disabled { opacity: .5; }
+.pair { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; align-items: start; }
+.new-entry { margin-top: 2px; }
+input:focus, textarea:focus, select:focus { outline: 2px solid var(--accent); outline-offset: 0; }
 .row { display: grid; grid-template-columns: 1fr 110px; gap: 10px; }
 .photo-box { display: flex; gap: 12px; align-items: center; }
 .photo-box img { width: 96px; height: 96px; object-fit: cover; border-radius: 10px; }

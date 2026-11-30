@@ -17,7 +17,7 @@ import java.util.stream.Collectors;
  *
  * <pre>
  *   GET  api/items?q=...          list or search items
- *   POST api/items                add (form: name, location, quantity, notes, photo)
+ *   POST api/items                add (form: name, room, location, quantity, notes, photo)
  *   POST api/items/{id}           edit (only the fields sent)
  *   POST api/items/{id}/delete    delete
  *   GET  photos/{id}.jpg          an item's photo
@@ -64,11 +64,12 @@ final class StashApi {
     }
 
     private void add(HttpExchange ex, Map<String, String> f) throws Exception {
-        String name = clean(f.get("name"), 200), loc = clean(f.get("location"), 300);
-        if (name.isEmpty() || loc.isEmpty()) { Http.sendJson(ex, 400, "{\"error\":\"Add both what it is and where it is.\"}"); return; }
+        String name = clean(f.get("name"), 200), room = clean(f.get("room"), 100), loc = clean(f.get("location"), 300);
+        if (name.isEmpty() || room.isEmpty() || loc.isEmpty()) { Http.sendJson(ex, 400, "{\"error\":\"Add what it is, the room and where in the room.\"}"); return; }
         Item it = new Item();
         it.id = UUID.randomUUID().toString().replace("-", "").substring(0, 12);
         it.name = name;
+        it.room = room;
         it.location = loc;
         it.quantity = clean(f.get("quantity"), 40);
         it.notes = clean(f.get("notes"), 2000);
@@ -80,6 +81,7 @@ final class StashApi {
 
     private void edit(HttpExchange ex, Item it, Map<String, String> f) throws Exception {
         if (f.containsKey("name")) { String v = clean(f.get("name"), 200); if (!v.isEmpty()) it.name = v; }
+        if (f.containsKey("room")) { String v = clean(f.get("room"), 100); if (!v.isEmpty()) it.room = v; }
         if (f.containsKey("location")) { String v = clean(f.get("location"), 300); if (!v.isEmpty()) it.location = v; }
         if (f.containsKey("quantity")) it.quantity = clean(f.get("quantity"), 40);
         if (f.containsKey("notes")) it.notes = clean(f.get("notes"), 2000);

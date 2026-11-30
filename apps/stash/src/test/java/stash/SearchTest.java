@@ -9,15 +9,19 @@ import static org.junit.jupiter.api.Assertions.*;
 class SearchTest {
 
     static Item item(String name, String location, String notes, long updated) {
+        return item(name, "Unsorted", location, notes, updated);
+    }
+
+    static Item item(String name, String room, String location, String notes, long updated) {
         Item it = new Item();
-        it.id = Long.toHexString(updated); it.name = name; it.location = location;
+        it.id = String.format("%012x", updated); it.name = name; it.room = room; it.location = location;
         it.quantity = ""; it.notes = notes; it.updated = updated;
         return it;
     }
 
     final Item passport = item("Passport", "Desk drawer", "blue cover", 1);
     final Item batteries = item("AA batteries", "Kitchen drawer", "", 2);
-    final Item drill = item("Cordless drill", "Garage shelf", "with batteries", 3);
+    final Item drill = item("Cordless drill", "Garage", "Top shelf", "with batteries", 3);
     final List<Item> all = List.of(drill, batteries, passport);
 
     @Test void blankQueryReturnsEverything() {
@@ -40,7 +44,8 @@ class SearchTest {
         assertTrue(Search.run(all, "passport garage").isEmpty());
     }
 
-    @Test void searchesLocations() {
+    @Test void searchesRoomsAndLocations() {
         assertEquals(List.of(drill), Search.run(all, "garage"));
+        assertEquals(List.of(drill), Search.run(all, "top shelf"));
     }
 }

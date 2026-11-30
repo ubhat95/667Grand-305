@@ -48,10 +48,16 @@
         <label>What is it?
           <input type="text" id="f-name" required maxlength="200" placeholder="e.g. Spare phone charger">
         </label>
-        <label>Where is it?
-          <input type="text" id="f-location" required maxlength="300" list="locs" placeholder="e.g. Hall closet, top shelf, blue bin">
-          <datalist id="locs"></datalist>
-        </label>
+        <div class="pair">
+          <label>Room
+            <select id="f-room"></select>
+            <input type="text" id="f-room-new" class="new-entry" maxlength="100" placeholder="New room, e.g. Study" hidden>
+          </label>
+          <label>Where in the room
+            <select id="f-location"></select>
+            <input type="text" id="f-location-new" class="new-entry" maxlength="300" placeholder="e.g. Top shelf, blue bin" hidden>
+          </label>
+        </div>
         <div class="row">
           <label>Notes (optional)
             <input type="text" id="f-notes" maxlength="2000" placeholder="Brand, size, colour…">

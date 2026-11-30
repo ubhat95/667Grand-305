@@ -77,6 +77,8 @@ final class DataMigration {
             if (f.length < 7) continue;
             Item it = new Item();
             it.id = unescape(f[0]); it.name = unescape(f[1]); it.location = unescape(f[2]);
+            String[] rs = Rooms.split(it.location);
+            it.room = rs[0]; it.location = rs[1];
             it.quantity = unescape(f[3]); it.notes = unescape(f[4]);
             it.hasPhoto = "1".equals(f[5]);
             it.updated = Long.parseLong(f[6]);

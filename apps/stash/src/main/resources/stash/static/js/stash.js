@@ -1,8 +1,8 @@
 const $ = id => document.getElementById(id);
 const BOX = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"><path d="M3 7.5 12 3l9 4.5v9L12 21l-9-4.5z"/><path d="m3 7.5 9 4.5 9-4.5M12 12v9"/></svg>';
-let all = [];          // every item (for places + datalist)
+let all = [];          // every item (for room chips and the room/location dropdowns)
 let shown = [];        // current results
-let place = null;      // selected place chip
+let place = null;      // selected room chip
 let editing = null;    // item being edited, or null for new
 let photoData = null;  // data URL of a newly picked photo, or "remove"
 let deleteArmed = false;
@@ -44,7 +44,7 @@ function stem(w) {
 }
 const words = s => String(s || '').toLowerCase().split(/[^\p{L}\p{N}]+/u).filter(Boolean).map(stem);
 function score(it, terms) {
-  const name = words(it.name), loc = words(it.location), notes = words(it.notes);
+  const name = words(it.name), loc = words((it.room || '') + ' ' + it.location), notes = words(it.notes);
   let total = 0;
   for (const t of terms) {
     let s = 0;
@@ -71,16 +71,16 @@ async function refreshAll() {
   }
   $('count').textContent = all.length === 1 ? '1 thing' : all.length + ' things';
   renderPlaces();
-  const locs = [...new Set(all.map(i => i.location))].sort();
-  $('locs').innerHTML = locs.map(l => `<option value="${esc(l)}">`).join('');
   await runSearch();
 }
 
-function topPlace(loc) { return loc.split(/[,–—-]/)[0].trim(); }
+const roomOf = i => i.room || 'Unsorted';
+/** "Bedroom, top drawer" */
+const whereText = i => i.room ? `${i.room}, ${i.location}` : i.location;
 
 function renderPlaces() {
   const counts = {};
-  all.forEach(i => { const p = topPlace(i.location); counts[p] = (counts[p] || 0) + 1; });
+  all.forEach(i => { const p = roomOf(i); counts[p] = (counts[p] || 0) + 1; });
   const ps = Object.keys(counts).sort((a, b) => counts[b] - counts[a] || a.localeCompare(b));
   $('places').hidden = ps.length < 2;
   $('places').innerHTML = ps.map(p => `<button class="chip${p === place ? ' on' : ''}" data-p="${esc(p)}">${esc(p)} <span class="chip-count">${counts[p]}</span></button>`).join('');
@@ -96,7 +96,7 @@ function runSearch() {
   const q = $('q').value.trim();
   $('clear').hidden = !q;
   let res = q ? search(q) : all;
-  if (place) res = res.filter(i => topPlace(i.location) === place);
+  if (place) res = res.filter(i => roomOf(i) === place);
   shown = res;
   render(q);
 }
@@ -108,7 +108,7 @@ function render(q) {
       const t = shown[0];
       const qty = t.quantity ? ` (${esc(t.quantity)})` : '';
       ans.innerHTML = `<div class="answer"><div><div class="q">${esc(q)}</div>
-        <div class="a">${esc(t.name)}${qty} is in <span class="where">${esc(t.location)}</span></div>
+        <div class="a">${esc(t.name)}${qty} is in <span class="where">${esc(roomOf(t))}</span>, ${esc(t.location)}</div>
         ${t.notes ? `<div class="q note">${esc(t.notes)}</div>` : ''}</div>
         ${t.photo && !offline ? `<img class="zoomable" src="${esc(t.photo)}" alt="Photo of ${esc(t.name)}" data-id="${esc(t.id)}">` : ''}</div>`;
     } else {
@@ -127,7 +127,7 @@ function render(q) {
   $('list').innerHTML = rest.map(i => `
     <button class="item" data-id="${esc(i.id)}">
       ${i.photo && !offline ? `<img class="thumb zoomable" src="${esc(i.photo)}" alt="Photo of ${esc(i.name)}" data-id="${esc(i.id)}" loading="lazy">` : `<span class="thumb">${BOX}</span>`}
-      <div><div class="name">${esc(i.name)}</div><div class="loc">${esc(i.location)}</div></div>
+      <div><div class="name">${esc(i.name)}</div><div class="loc">${esc(whereText(i))}</div></div>
       <span class="qty">${i.quantity ? '×' + esc(i.quantity) : ''}</span>
     </button>`).join('');
 }
@@ -165,7 +165,7 @@ function openPhotoFrom(e) {
   const img = e.target.closest('img.zoomable'); if (!img) return false;
   e.stopPropagation();
   const it = all.find(i => i.id === img.dataset.id);
-  openPhoto(img.src, it ? `${it.name} · ${it.location}` : '');
+  openPhoto(img.src, it ? `${it.name} · ${whereText(it)}` : '');
   return true;
 }
 $('viewer').addEventListener('click', closePhoto);
@@ -188,7 +188,8 @@ function openSheet(item) {
   editing = item || null; photoData = null; deleteArmed = false;
   $('sheetTitle').textContent = item ? 'Edit item' : 'Add item';
   $('f-name').value = item?.name || '';
-  $('f-location').value = item?.location || '';
+  fillRooms(item?.room || '');
+  fillSpots(item?.room || '', item?.location || '');
   $('f-qty').value = item?.quantity || '';
   $('f-notes').value = item?.notes || '';
   $('f-err').textContent = '';
@@ -204,6 +205,52 @@ function openSheet(item) {
     setTimeout(() => $('f-name').focus(), 50);
   }
 }
+// ---------- Room and location dropdowns ----------
+// Rooms offered even before anything is saved there. Keep in sync with Rooms.java.
+const COMMON_ROOMS = ['Kitchen', 'Living room', 'Dining room', 'Bedroom', 'Guest room', 'Bathroom', 'Office',
+  'Hall', 'Closet', 'Laundry room', 'Garage', 'Basement', 'Attic', 'Balcony', 'Storage'];
+const NEW = '__new';
+const byName = (a, b) => a.localeCompare(b, undefined, { sensitivity: 'base' });
+
+function fillRooms(selected) {
+  const rooms = [...new Set([...all.map(i => i.room).filter(Boolean), ...COMMON_ROOMS, selected].filter(Boolean))].sort(byName);
+  $('f-room').innerHTML = '<option value="">Choose a room…</option>'
+    + rooms.map(r => `<option${r === selected ? ' selected' : ''}>${esc(r)}</option>`).join('')
+    + `<option value="${NEW}">+ New room…</option>`;
+  showNew('room', false);
+}
+
+function fillSpots(room, selected) {
+  const spots = room && room !== NEW
+    ? [...new Set([...all.filter(i => i.room === room).map(i => i.location), selected].filter(Boolean))].sort(byName) : [];
+  const sel = $('f-location');
+  sel.disabled = !room;
+  sel.innerHTML = `<option value="">${room ? 'Choose a spot…' : 'Pick a room first'}</option>`
+    + spots.map(s => `<option${s === selected ? ' selected' : ''}>${esc(s)}</option>`).join('')
+    + (room ? `<option value="${NEW}">+ New spot…</option>` : '');
+  if (room && !spots.length) sel.value = NEW;           // nothing saved in this room yet: type a new spot
+  showNew('location', sel.value === NEW);
+}
+
+function showNew(kind, on) {
+  const input = $(`f-${kind}-new`);
+  input.hidden = !on;
+  if (!on) input.value = '';
+}
+
+$('f-room').addEventListener('change', () => {
+  const v = $('f-room').value;
+  showNew('room', v === NEW);
+  fillSpots(v);
+  if (v === NEW) $('f-room-new').focus(); else if ($('f-location').value === NEW) $('f-location-new').focus();
+});
+$('f-location').addEventListener('change', () => {
+  const on = $('f-location').value === NEW;
+  showNew('location', on);
+  if (on) $('f-location-new').focus();
+});
+const picked = kind => $(`f-${kind}`).value === NEW ? $(`f-${kind}-new`).value.trim() : $(`f-${kind}`).value;
+
 function closeSheet() { $('sheetRoot').hidden = true; $('f-photo').value = ''; }
 $('add').addEventListener('click', () => openSheet(null));
 $('cancel').addEventListener('click', closeSheet);
@@ -247,10 +294,11 @@ $('f-remove-photo').addEventListener('click', () => { photoData = editing?.photo
 
 $('form').addEventListener('submit', async e => {
   e.preventDefault();
-  const name = $('f-name').value.trim(), location = $('f-location').value.trim();
+  const name = $('f-name').value.trim(), room = picked('room'), location = picked('location');
   if (!name) { $('f-err').textContent = 'Write what the item is.'; return; }
-  if (!location) { $('f-err').textContent = 'Write where it is, like "Kitchen, drawer by the fridge".'; return; }
-  const body = new URLSearchParams({ name, location, quantity: $('f-qty').value.trim(), notes: $('f-notes').value.trim() });
+  if (!room) { $('f-err').textContent = 'Pick the room it is in.'; return; }
+  if (!location) { $('f-err').textContent = 'Pick or type where in the room, like "Top shelf".'; return; }
+  const body = new URLSearchParams({ name, room, location, quantity: $('f-qty').value.trim(), notes: $('f-notes').value.trim() });
   if (photoData) body.set('photo', photoData);
   $('f-save').disabled = true;
   try {

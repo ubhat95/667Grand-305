@@ -41,9 +41,26 @@ class StorageTest {
             m.importTextFiles(store);
             assertEquals(2, store.count());
             assertEquals("blue\tcover", store.get("aaaaaaaaaaaa").notes);
+            assertEquals("Unsorted", store.get("aaaaaaaaaaaa").room);      // "Desk drawer" names no room
+            assertEquals("Kitchen", store.get("bbbbbbbbbbbb").room);
         }
         assertTrue(Files.exists(dataDir().resolve("photos").resolve("aaaaaaaaaaaa.jpg")));
         assertTrue(Files.exists(old.resolve("items.tsv.imported")));
+    }
+
+    @Test void sortsItemsSavedBeforeRoomsExisted() throws Exception {
+        Path dbFile = dataDir().resolve("db").resolve("stash.db");
+        Files.createDirectories(dbFile.getParent());
+        try (var c = java.sql.DriverManager.getConnection("jdbc:sqlite:" + dbFile); var s = c.createStatement()) {
+            s.execute("CREATE TABLE items (id TEXT PRIMARY KEY, name TEXT NOT NULL, location TEXT NOT NULL,"
+                + " quantity TEXT NOT NULL DEFAULT '', notes TEXT NOT NULL DEFAULT '', has_photo INTEGER NOT NULL DEFAULT 0, updated INTEGER NOT NULL)");
+            s.execute("INSERT INTO items (id, name, location, updated) VALUES ('aaaaaaaaaaaa', 'Drill', 'Garage, top shelf', 1)");
+        }
+        try (ItemStore store = new ItemStore(dbFile)) {
+            Item it = store.get("aaaaaaaaaaaa");
+            assertEquals("Garage", it.room);
+            assertEquals("Top shelf", it.location);
+        }
     }
 
     @Test void movesDatabaseFromPreviousLayout() throws Exception {

@@ -20,6 +20,7 @@ final class ItemStore implements AutoCloseable {
                 CREATE TABLE IF NOT EXISTS items (
                   id        TEXT PRIMARY KEY,
                   name      TEXT NOT NULL,
+                  room      TEXT NOT NULL DEFAULT '',
                   location  TEXT NOT NULL,
                   quantity  TEXT NOT NULL DEFAULT '',
                   notes     TEXT NOT NULL DEFAULT '',
@@ -27,6 +28,30 @@ final class ItemStore implements AutoCloseable {
                   updated   INTEGER NOT NULL
                 )""");
         }
+        addRooms();
+    }
+
+    /** Databases from before rooms existed: add the column and split each place into room + spot. */
+    private void addRooms() throws SQLException {
+        boolean hasRoom = false;
+        try (Statement s = db.createStatement(); ResultSet r = s.executeQuery("PRAGMA table_info(items)")) {
+            while (r.next()) if ("room".equals(r.getString("name"))) hasRoom = true;
+        }
+        if (!hasRoom) {
+            try (Statement s = db.createStatement()) { s.execute("ALTER TABLE items ADD COLUMN room TEXT NOT NULL DEFAULT ''"); }
+        }
+        List<Item> unsplit = new ArrayList<>();
+        try (Statement s = db.createStatement(); ResultSet r = s.executeQuery("SELECT * FROM items WHERE room = ''")) {
+            while (r.next()) unsplit.add(read(r));
+        }
+        for (Item it : unsplit) {
+            String[] rs = Rooms.split(it.location);
+            it.room = rs[0];
+            it.location = rs[1];
+            update(it);
+        }
+        if (!unsplit.isEmpty())
+            System.out.println("  Stash: sorted " + unsplit.size() + " saved item(s) into rooms.");
     }
 
     synchronized int count() throws SQLException {
@@ -53,10 +78,10 @@ final class ItemStore implements AutoCloseable {
 
     synchronized void insert(Item it) throws SQLException {
         try (PreparedStatement p = db.prepareStatement(
-                "INSERT INTO items (id, name, location, quantity, notes, has_photo, updated) VALUES (?,?,?,?,?,?,?)")) {
-            p.setString(1, it.id); p.setString(2, it.name); p.setString(3, it.location);
-            p.setString(4, it.quantity); p.setString(5, it.notes);
-            p.setInt(6, it.hasPhoto ? 1 : 0); p.setLong(7, it.updated);
+                "INSERT INTO items (id, name, room, location, quantity, notes, has_photo, updated) VALUES (?,?,?,?,?,?,?,?)")) {
+            p.setString(1, it.id); p.setString(2, it.name); p.setString(3, it.room); p.setString(4, it.location);
+            p.setString(5, it.quantity); p.setString(6, it.notes);
+            p.setInt(7, it.hasPhoto ? 1 : 0); p.setLong(8, it.updated);
             p.executeUpdate();
         }
     }
@@ -79,10 +104,10 @@ final class ItemStore implements AutoCloseable {
 
     synchronized void update(Item it) throws SQLException {
         try (PreparedStatement p = db.prepareStatement(
-                "UPDATE items SET name=?, location=?, quantity=?, notes=?, has_photo=?, updated=? WHERE id=?")) {
-            p.setString(1, it.name); p.setString(2, it.location); p.setString(3, it.quantity);
-            p.setString(4, it.notes); p.setInt(5, it.hasPhoto ? 1 : 0); p.setLong(6, it.updated);
-            p.setString(7, it.id);
+                "UPDATE items SET name=?, room=?, location=?, quantity=?, notes=?, has_photo=?, updated=? WHERE id=?")) {
+            p.setString(1, it.name); p.setString(2, it.room); p.setString(3, it.location); p.setString(4, it.quantity);
+            p.setString(5, it.notes); p.setInt(6, it.hasPhoto ? 1 : 0); p.setLong(7, it.updated);
+            p.setString(8, it.id);
             p.executeUpdate();
         }
     }
@@ -101,7 +126,7 @@ final class ItemStore implements AutoCloseable {
 
     private static Item read(ResultSet r) throws SQLException {
         Item it = new Item();
-        it.id = r.getString("id"); it.name = r.getString("name"); it.location = r.getString("location");
+        it.id = r.getString("id"); it.name = r.getString("name"); it.room = r.getString("room"); it.location = r.getString("location");
         it.quantity = r.getString("quantity"); it.notes = r.getString("notes");
         it.hasPhoto = r.getInt("has_photo") != 0; it.updated = r.getLong("updated");
         return it;
