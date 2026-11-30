@@ -2,9 +2,9 @@
 // screen icon keeps working when the computer can't be reached.
 // Pages and files are fetched fresh when possible and saved as they load; the saved copy
 // is used offline. App data (any /api/ path) and photos are never saved here.
-const CACHE = 'home-v3';
+const CACHE = 'home-v4';
 const PRECACHE = ['/', '/manifest.json', '/css/home.css', '/js/home.js',
-  '/images/icon.png', '/images/bg-waves.svg', '/images/bg-wide.webp'];
+  '/images/icon.png', '/images/bg-network.webp'];
 
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(CACHE).then(c => Promise.all(PRECACHE.map(u => c.add(u).catch(() => {})))));
