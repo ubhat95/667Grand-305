@@ -83,7 +83,7 @@ function renderPlaces() {
   all.forEach(i => { const p = topPlace(i.location); counts[p] = (counts[p] || 0) + 1; });
   const ps = Object.keys(counts).sort((a, b) => counts[b] - counts[a] || a.localeCompare(b));
   $('places').hidden = ps.length < 2;
-  $('places').innerHTML = ps.map(p => `<button class="chip${p === place ? ' on' : ''}" data-p="${esc(p)}">${esc(p)} <span style="opacity:.6">${counts[p]}</span></button>`).join('');
+  $('places').innerHTML = ps.map(p => `<button class="chip${p === place ? ' on' : ''}" data-p="${esc(p)}">${esc(p)} <span class="chip-count">${counts[p]}</span></button>`).join('');
 }
 
 $('places').addEventListener('click', e => {
@@ -109,8 +109,8 @@ function render(q) {
       const qty = t.quantity ? ` (${esc(t.quantity)})` : '';
       ans.innerHTML = `<div class="answer"><div><div class="q">${esc(q)}</div>
         <div class="a">${esc(t.name)}${qty} is in <span class="where">${esc(t.location)}</span></div>
-        ${t.notes ? `<div class="q" style="margin:6px 0 0">${esc(t.notes)}</div>` : ''}</div>
-        ${t.photo && !offline ? `<img src="${esc(t.photo)}" alt="">` : ''}</div>`;
+        ${t.notes ? `<div class="q note">${esc(t.notes)}</div>` : ''}</div>
+        ${t.photo && !offline ? `<img class="zoomable" src="${esc(t.photo)}" alt="Photo of ${esc(t.name)}" data-id="${esc(t.id)}">` : ''}</div>`;
     } else {
       ans.innerHTML = `<div class="answer none"><div><div class="q">${esc(q)}</div>
         <div class="a">Nothing saved for that yet. If you find it, tap Add item so next time you'll know.</div></div></div>`;
@@ -126,7 +126,7 @@ function render(q) {
   }
   $('list').innerHTML = rest.map(i => `
     <button class="item" data-id="${esc(i.id)}">
-      ${i.photo && !offline ? `<img class="thumb" src="${esc(i.photo)}" alt="" loading="lazy">` : `<span class="thumb">${BOX}</span>`}
+      ${i.photo && !offline ? `<img class="thumb zoomable" src="${esc(i.photo)}" alt="Photo of ${esc(i.name)}" data-id="${esc(i.id)}" loading="lazy">` : `<span class="thumb">${BOX}</span>`}
       <div><div class="name">${esc(i.name)}</div><div class="loc">${esc(i.location)}</div></div>
       <span class="qty">${i.quantity ? '×' + esc(i.quantity) : ''}</span>
     </button>`).join('');
@@ -138,10 +138,50 @@ $('q').addEventListener('keydown', e => { if (e.key === 'Enter') { $('q').blur()
 $('clear').addEventListener('click', () => { $('q').value = ''; runSearch(); $('q').focus(); });
 
 $('list').addEventListener('click', e => {
+  if (openPhotoFrom(e)) return;
   const b = e.target.closest('.item'); if (!b || offline) return;
   openSheet(shown.find(i => i.id === b.dataset.id) || all.find(i => i.id === b.dataset.id));
 });
-$('answer').addEventListener('click', () => { if (!offline && shown[0] && $('q').value.trim()) openSheet(shown[0]); });
+$('answer').addEventListener('click', e => {
+  if (openPhotoFrom(e)) return;
+  if (!offline && shown[0] && $('q').value.trim()) openSheet(shown[0]); });
+
+// ---------- Photo viewer: tap a photo to see it big; tap, swipe down or Esc to close ----------
+function openPhoto(src, caption) {
+  $('viewerImg').src = src;
+  $('viewerCaption').textContent = caption || '';
+  $('viewerCaption').hidden = !caption;
+  $('viewer').hidden = false;
+  document.body.classList.add('no-scroll');
+}
+function closePhoto() {
+  $('viewer').hidden = true;
+  $('viewerImg').removeAttribute('src');
+  $('viewerImg').style.transform = '';
+  document.body.classList.remove('no-scroll');
+}
+/** Opens the viewer if a click landed on an item photo. Returns true when it did. */
+function openPhotoFrom(e) {
+  const img = e.target.closest('img.zoomable'); if (!img) return false;
+  e.stopPropagation();
+  const it = all.find(i => i.id === img.dataset.id);
+  openPhoto(img.src, it ? `${it.name} · ${it.location}` : '');
+  return true;
+}
+$('viewer').addEventListener('click', closePhoto);
+let swipeY = null;
+$('viewer').addEventListener('touchstart', e => { swipeY = e.touches[0].clientY; }, { passive: true });
+$('viewer').addEventListener('touchmove', e => {
+  if (swipeY === null) return;
+  const dy = Math.max(0, e.touches[0].clientY - swipeY);
+  $('viewerImg').style.transform = `translateY(${dy}px)`;
+}, { passive: true });
+$('viewer').addEventListener('touchend', e => {
+  if (swipeY === null) return;
+  const dy = e.changedTouches[0].clientY - swipeY; swipeY = null;
+  if (dy > 80) closePhoto(); else $('viewerImg').style.transform = '';
+});
+$('f-preview').addEventListener('click', () => { if ($('f-preview').src) openPhoto($('f-preview').src, $('f-name').value.trim()); });
 
 // ---------- Sheet ----------
 function openSheet(item) {
@@ -168,7 +208,11 @@ function closeSheet() { $('sheetRoot').hidden = true; $('f-photo').value = ''; }
 $('add').addEventListener('click', () => openSheet(null));
 $('cancel').addEventListener('click', closeSheet);
 $('scrim').addEventListener('click', closeSheet);
-document.addEventListener('keydown', e => { if (e.key === 'Escape' && !$('sheetRoot').hidden) closeSheet(); });
+document.addEventListener('keydown', e => {
+  if (e.key !== 'Escape') return;
+  if (!$('viewer').hidden) closePhoto();
+  else if (!$('sheetRoot').hidden) closeSheet();
+});
 
 function setPreview(src) {
   $('f-preview').hidden = !src; if (src) $('f-preview').src = src;

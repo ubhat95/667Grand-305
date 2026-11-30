@@ -63,7 +63,7 @@
         </div>
         <div>
           <div class="photo-box">
-            <img id="f-preview" alt="" hidden>
+            <img id="f-preview" class="zoomable" alt="Photo preview" hidden>
             <div class="photo-actions">
               <label class="btn photo-btn" for="f-photo" id="photoBtn">Add photo</label>
               <button type="button" class="btn danger" id="f-remove-photo" hidden>Remove photo</button>
@@ -77,6 +77,12 @@
       </form>
     </div>
   </div>
+</div>
+
+<div class="viewer" id="viewer" role="dialog" aria-modal="true" aria-label="Photo" hidden>
+  <img id="viewerImg" alt="">
+  <div class="viewer-caption" id="viewerCaption"></div>
+  <button class="viewer-close" id="viewerClose" aria-label="Close photo">×</button>
 </div>
 
 <div class="toast" id="toast" hidden></div>
