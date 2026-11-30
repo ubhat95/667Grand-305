@@ -10,8 +10,8 @@
 <meta name="apple-mobile-web-app-title" content="Stash">
 <meta name="theme-color" content="#eef1f4" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#14181d" media="(prefers-color-scheme: dark)">
-<link rel="apple-touch-icon" href="/icon.png">
-<link rel="manifest" href="/manifest.json">
+<link rel="apple-touch-icon" href="icon.png">
+<link rel="manifest" href="manifest.json">
 <style>
 /* Layout: one column, search pinned on top, answer card, then a list of labelled bins. */
 :root {
@@ -292,7 +292,7 @@ function search(q) {
 }
 
 async function refreshAll() {
-  try { all = await api('/api/items'); saveCache(all); setOffline(false); }
+  try { all = await api('api/items'); saveCache(all); setOffline(false); }
   catch (e) {
     const c = loadCache();
     if (c) { all = c; setOffline(true); } else { all = []; showToast(e.message); }
@@ -438,7 +438,7 @@ $('form').addEventListener('submit', async e => {
   if (photoData) body.set('photo', photoData);
   $('f-save').disabled = true;
   try {
-    await api(editing ? `/api/items/${editing.id}` : '/api/items', { method: 'POST', body });
+    await api(editing ? `api/items/${editing.id}` : 'api/items', { method: 'POST', body });
     closeSheet();
     showToast(editing ? 'Saved changes' : `Saved ${name}`);
     await refreshAll();
@@ -448,7 +448,7 @@ $('form').addEventListener('submit', async e => {
 
 $('f-delete').addEventListener('click', async () => {
   if (!deleteArmed) { deleteArmed = true; $('f-delete').textContent = 'Tap again to delete'; $('f-delete').classList.add('confirm'); return; }
-  try { await api(`/api/items/${editing.id}/delete`, { method: 'POST' }); closeSheet(); showToast('Deleted'); await refreshAll(); }
+  try { await api(`api/items/${editing.id}/delete`, { method: 'POST' }); closeSheet(); showToast('Deleted'); await refreshAll(); }
   catch (err) { $('f-err').textContent = err.message; }
 });
 
@@ -461,7 +461,7 @@ refreshAll();
 // Pick up things the other person added when you come back to the app.
 document.addEventListener('visibilitychange', () => { if (!document.hidden) refreshAll(); });
 window.addEventListener('online', refreshAll);
-if ('serviceWorker' in navigator) navigator.serviceWorker.register('/sw.js').catch(() => {});
+if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
 </script>
 </body>
 </html>

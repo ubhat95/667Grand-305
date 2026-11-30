@@ -1,61 +1,86 @@
-# Stash: home inventory
+# Home apps
 
-Remember what you have and where you put it. One small Java program runs on your
-home computer and keeps the list. Both of you open it on your iPhones, add things,
-edit them, add photos, and search "where is my passport".
+A small server that runs on your home computer and hosts your home apps, each at its own
+address. Right now there is one:
 
-## 1. Start it on your home computer
+- **Stash** (`/stash/`): remember what you have and where you put it. Both of you add
+  things from your iPhones, with photos, and search "where is my passport".
 
-1. Install Java 21 if you don't have it: https://adoptium.net (pick the installer for your system).
-2. Put this `home-inventory` folder anywhere (for example your Documents folder).
-3. Open Terminal (Mac) or Command Prompt (Windows) in that folder and run:
+More apps can be added later at their own paths (for example `/recipes/`) on the same
+server and port.
 
-       java InventoryApp.java
+## First-time setup (Windows)
 
-4. It prints something like:
+1. Install **Java 21 or newer** (the JDK) from https://adoptium.net if you don't have it.
+2. Install **Git** from https://git-scm.com/download/win if you don't have it.
+3. Open **Command Prompt** and download the app into your user folder:
 
-       On your iPhone:    http://192.168.1.23:8080   (same Wi-Fi)
+       cd %USERPROFILE%
+       git clone https://github.com/ubhat95/667Grand-305.git HomeApps
 
-Leave that window open while you use the app. Ctrl+C stops it.
-Your data is saved in the `data` folder next to it (`items.tsv` and `photos/`).
-Back that folder up now and then.
+4. **Moving from the old Stash folder?** Stop the old app (Ctrl+C in its window), then copy
+   its whole `data` folder into the new `HomeApps` folder. On first start your items and
+   photos are moved into the new database automatically.
+5. Double-click **`run.bat`** in the `HomeApps` folder. It prints something like:
 
-## 2. Put it on both iPhones
+       Stash  (42 items saved)
+         On this computer:  http://localhost:8080/stash/
+         On your iPhone:    http://192.168.1.23:8080/stash/   (same Wi-Fi)
 
-1. On the iPhone (on the same Wi-Fi), open Safari and go to the address it printed.
-2. Tap Share, then **Add to Home Screen**. It now opens like an app called Stash.
+Leave that window open while you use the app. Ctrl+C (or closing the window) stops it.
+If Windows asks, allow Java through the firewall on private networks.
+
+## Put Stash on both iPhones
+
+1. On the iPhone (same Wi-Fi), open Safari and go to the `/stash/` address it printed.
+2. Tap Share, then **Add to Home Screen**. It opens like an app called Stash.
 3. Do the same on the second iPhone. You both see and change the same list.
 
-If the iPhone can't connect, allow Java through your computer's firewall when it asks
-(or in its firewall settings), and check both are on the same Wi-Fi.
+If you had the old Stash icon (the address without `/stash/`), delete it and add the new one.
+The old icon still opens, but shows a list of apps first.
 
-## 3. Using it away from home
+## Getting updates
 
-Every time the app loads the list, it saves a copy of the names, places, amounts and
-notes on the phone (photos are not saved, to keep it small). When your computer can't
-be reached, the app shows a yellow note and searches that saved copy. Adding and
-editing come back once you reach the computer again.
+When there is a new version, stop the app (Ctrl+C), then in Command Prompt:
 
-**Recommended: Tailscale** (free) makes this work much better. It lets your phones reach
-the home computer from anywhere, so you can add and edit while out too, and it gives the
-app a secure https address, which iPhones need before they will open the app with no
-connection at all.
+    cd %USERPROFILE%\HomeApps
+    git pull
 
-1. Install Tailscale on the home computer and both iPhones, signed in to the same account
-   (or share the computer with the second person from the Tailscale admin page).
-2. On the computer, with Stash running, run:
+and double-click `run.bat` again. Your data is never touched by updates.
 
-       tailscale serve --bg 8080
+## Your data
 
-3. It prints an address like `https://your-computer.tail1234.ts.net`. Open that on each
-   iPhone in Safari and Add to Home Screen again (use this one instead of the 192.168 one).
+Everything is in the `data` folder inside `HomeApps`:
 
-Without Tailscale, the plain Wi-Fi address still works at home, and the saved list still
-shows if you open the app while it is already loaded, but iPhone may refuse to open it
-from scratch with no connection.
+- `data\stash\stash.db`: all your items (a single SQLite database file)
+- `data\stash\photos\`: the item photos
+
+To back up, stop the app and copy the `data` folder somewhere safe (a USB stick, OneDrive).
+The `data` folder is never uploaded to GitHub.
+
+## Using it away from home
+
+Every time Stash loads, it saves a copy of the names, places, amounts and notes on the
+phone (not photos). When your computer can't be reached, the app shows a yellow note and
+searches that saved copy. Adding and editing come back once you reach the computer again.
 
 ## Options
 
-- Different port: `java -Dport=9090 InventoryApp.java`
-- Data somewhere else: `java -DdataDir=/path/to/folder InventoryApp.java`
-- Start it automatically: add the command above to your computer's login items / startup apps.
+- Different port: `run.bat --port 9090`
+- Data somewhere else: `run.bat --data D:\Backup\data`
+- Start automatically: press Win+R, type `shell:startup`, and put a shortcut to `run.bat` there.
+- Mac or Linux: run `./run.sh` instead of `run.bat`.
+
+## For developers
+
+- `src/HomeServer.java`: the server, the start page, and shared helpers. Apps are listed in `main()`.
+- `src/StashApp.java`: Stash's storage (SQLite via `lib/sqlite-jdbc-*.jar`), search and API.
+- `web/stash/`: Stash's phone app (page, offline service worker, icon).
+
+To add an app: write a class implementing `HomeServer.App`, put its web files in
+`web/<path>/`, and add it to the list in `HomeServer.main()`. Use relative links in the
+web files so the app works under its path.
+
+Search is simple word matching, done both on the server (`StashApp.search`) and on the
+phone (so it works offline). A smarter search can plug into `StashApp.search` later and
+fall back to the simple one.
