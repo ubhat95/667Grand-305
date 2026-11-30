@@ -1,0 +1,86 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Stash</title>
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="Stash">
+<meta name="theme-color" content="#eef1f4" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#14181d" media="(prefers-color-scheme: dark)">
+<link rel="apple-touch-icon" href="images/icon.png">
+<link rel="manifest" href="../manifest.json">
+<link rel="stylesheet" href="css/stash.css">
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div class="brand"><div class="title"><a class="home" href="../" aria-label="All apps"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m15 5-7 7 7 7"/></svg>Apps</a><h1>Stash</h1></div><span class="count" id="count"></span></div>
+    <div class="search">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+      <input id="q" type="search" placeholder="Where is my…" autocomplete="off" autocorrect="off" enterkeyhint="search" aria-label="Search your things">
+      <button class="clear" id="clear" aria-label="Clear search" hidden>×</button>
+    </div>
+    <div class="places" id="places"></div>
+  </header>
+
+  <main>
+    <div class="offline" id="offline" role="status" hidden></div>
+    <div id="answer"></div>
+    <div class="section-label" id="listLabel"></div>
+    <div class="list" id="list"></div>
+  </main>
+</div>
+
+<button class="fab" id="add"><span class="fab-plus">+</span> Add item</button>
+
+<div id="sheetRoot" hidden>
+  <div class="scrim" id="scrim"></div>
+  <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="sheetTitle">
+    <div class="inner">
+      <div class="grabber"></div>
+      <div class="sheet-head">
+        <h2 id="sheetTitle">Add item</h2>
+        <button class="link" type="button" id="cancel">Cancel</button>
+      </div>
+      <form id="form" autocomplete="off">
+        <label>What is it?
+          <input type="text" id="f-name" required maxlength="200" placeholder="e.g. Spare phone charger">
+        </label>
+        <label>Where is it?
+          <input type="text" id="f-location" required maxlength="300" list="locs" placeholder="e.g. Hall closet, top shelf, blue bin">
+          <datalist id="locs"></datalist>
+        </label>
+        <div class="row">
+          <label>Notes (optional)
+            <input type="text" id="f-notes" maxlength="2000" placeholder="Brand, size, colour…">
+          </label>
+          <label>How many
+            <input type="text" id="f-qty" maxlength="40" inputmode="numeric" placeholder="1">
+          </label>
+        </div>
+        <div>
+          <div class="photo-box">
+            <img id="f-preview" alt="" hidden>
+            <div class="photo-actions">
+              <label class="btn photo-btn" for="f-photo" id="photoBtn">Add photo</label>
+              <button type="button" class="btn danger" id="f-remove-photo" hidden>Remove photo</button>
+            </div>
+            <input type="file" id="f-photo" class="file-input" accept="image/*">
+          </div>
+        </div>
+        <div class="err" id="f-err" role="alert"></div>
+        <button class="btn primary" type="submit" id="f-save">Save</button>
+        <button class="btn danger" type="button" id="f-delete" hidden>Delete item</button>
+      </form>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast" hidden></div>
+
+<script src="js/stash.js"></script>
+</body>
+</html>

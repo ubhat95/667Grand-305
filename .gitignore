@@ -1,7 +1,13 @@
-build/
-*.class
+# Build output
+target/
+
+# Saved data: stays on this computer, never in git
+apps/*/data/
+data/
+
+# Editors and OS
+.idea/
+*.iml
+.vscode/
 .DS_Store
 Thumbs.db
-# Saved data stays on your computer, never in git
-data/
-apps/*/data/

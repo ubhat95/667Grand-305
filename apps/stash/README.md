@@ -1,15 +1,27 @@
 # Stash
 
-Remember what you have and where you put it. Lives at `http://your-computer:8080/stash/`.
+Remember what you have and where you put it. Served at `/stash/`.
+
+## Folders
 
 ```
-stash/
-  app.properties        tells the server to start stash.StashApp
-  src/stash/            server code: storage (SQLite), search, API
-  web/                  the phone app: index.html, icon.png
-  data/                 your items and photos (not in git)
-    stash.db
-    photos/
+apps/stash/
+├─ pom.xml
+├─ src/main/java/stash/
+│  ├─ StashApp.java        wires everything up (implements home.App)
+│  ├─ StashApi.java        HTTP API (below)
+│  ├─ ItemStore.java       items in SQLite
+│  ├─ PhotoStore.java      photo files
+│  ├─ Search.java          "where is my ..." word matching
+│  ├─ DataMigration.java   moves data saved by older versions
+│  └─ Item.java            one item
+├─ src/main/resources/
+│  ├─ META-INF/services/home.App
+│  └─ stash/static/        index.html, css/stash.css, js/stash.js, images/icon.png
+├─ src/test/java/stash/    SearchTest, StorageTest
+└─ data/                   saved data, not in git
+   ├─ db/stash.db
+   └─ photos/<item id>.jpg
 ```
 
 ## API (under /stash/)
@@ -18,14 +30,21 @@ stash/
 |--------------------------------|------------------------------------------------------|
 | `GET api/items?q=...`          | list items, or search them                           |
 | `POST api/items`               | add (form: name, location, quantity, notes, photo)   |
-| `POST api/items/{id}`          | edit                                                 |
+| `POST api/items/{id}`          | edit (only the fields sent)                          |
 | `POST api/items/{id}/delete`   | delete                                               |
 | `GET photos/{id}.jpg`          | an item's photo                                      |
 
-## Notes
+`photo` is a `data:image/...;base64,...` URL to set a photo, or `remove` to delete it.
 
-- Search is simple word matching, done on the server (`StashApp.search`) and on the phone
-  (so it works offline). A smarter search can plug into `StashApp.search` later.
-- The phone keeps a copy of names, places, amounts and notes (no photos) for offline search.
-- Older data is moved in automatically on first start: a `data/items.tsv` from the first
-  version (here or in the top-level `data` folder), or `data/stash/` from the top-level folder.
+## Data
+
+- `items` table in `data/db/stash.db`: id, name, location, quantity, notes, has_photo, updated.
+- Photos are JPEG files in `data/photos/`, named by item id.
+- The phone keeps a copy of names, places, amounts and notes (no photos) so search works
+  offline. `js/stash.js` runs the same search as `Search.java`.
+- On start-up `DataMigration` moves data from older layouts (an `items.tsv` from the first
+  version, `data/stash.db`, or a top-level `data/stash/` folder) into the layout above.
+
+## Next
+
+A smarter search can sit in front of `Search.run` and fall back to it when unavailable.

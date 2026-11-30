@@ -12,7 +12,8 @@ server and port.
 ## First-time setup (Windows)
 
 You need **Java 21 or newer** (JDK, from https://adoptium.net) and **Git**
-(https://git-scm.com/download/win).
+(https://git-scm.com/download/win). Maven is not needed: the first start downloads it
+automatically (that first start takes a minute or two and needs internet).
 
 1. Open **Command Prompt** and get the code (skip this if you already cloned it):
 
@@ -25,8 +26,8 @@ You need **Java 21 or newer** (JDK, from https://adoptium.net) and **Git**
        git checkout main
        git pull
 
-2. Look inside `667Grand-305`. You should see the folders `lib`, `src`, `web` and the
-   files `README.md`, `run.bat` and `run.sh`. Windows often hides the `.bat` ending, so
+2. Look inside `667Grand-305`. You should see the folders `apps` and `host` and the
+   files `README.md`, `STRUCTURE.md`, `pom.xml`, `run.bat` and `run.sh`. Windows often hides the `.bat` ending, so
    `run.bat` may show up as just **run** (type "Windows Batch File").
 3. **Moving from the old Stash folder** (`%USERPROFILE%\Stash`): stop the old app (Ctrl+C
    in its window), then copy its `data` folder to `667Grand-305\apps\stash\data`. On first
@@ -35,15 +36,16 @@ You need **Java 21 or newer** (JDK, from https://adoptium.net) and **Git**
 
        xcopy /E /I %USERPROFILE%\Stash\data %USERPROFILE%\git\667Grand-305\apps\stash\data
 
-   (If you already ran the newer version and have a `667Grand-305\data\stash` folder,
-   don't copy anything: it is moved into `apps\stash\data` on its own.)
+   (If you already ran a newer version, don't copy anything: your saved items are moved
+   to the right place on their own.)
 
 4. Start it: double-click **run** (`run.bat`), or in Command Prompt inside the folder type
-   `run.bat`. It prints something like (use the address without `/stash/` on your phone):
+   `run.bat`. It prints something like:
 
-       Stash  (42 items saved)
-         On this computer:  http://localhost:8080/stash/
-         On your iPhone:    http://192.168.1.23:8080/stash/   (same Wi-Fi)
+       Home server is running with 1 app.
+         On this computer:  http://localhost:8080/
+         On your iPhone:    http://192.168.1.23:8080/   (same Wi-Fi)
+         - Stash at /stash/  (42 items saved)
 
 Leave that window open while you use the app. Ctrl+C (or closing the window) stops it.
 If Windows asks, allow Java through the firewall on private networks.
@@ -73,7 +75,7 @@ and double-click `run.bat` again. Your data is never touched by updates.
 
 Each app keeps its saved data inside its own folder, in `apps\<app>\data`. For Stash:
 
-- `apps\stash\data\stash.db`: all your items (a single SQLite database file)
+- `apps\stash\data\db\stash.db`: all your items (a single SQLite database file)
 - `apps\stash\data\photos\`: the item photos
 
 To back up, stop the server and copy each app's `data` folder somewhere safe (a USB stick,
@@ -91,33 +93,8 @@ searches that saved copy. Adding and editing come back once you reach the comput
 - Start automatically: press Win+R, type `shell:startup`, and put a shortcut to `run.bat` there.
 - Mac or Linux: run `./run.sh` instead of `run.bat`.
 
-## How the folders are organized
+## For developers
 
-```
-667Grand-305/
-  run.bat, run.sh       start everything
-  lib/                  shared libraries (SQLite driver)
-  host/                 the shared server and the Home page
-    src/home/           server code (HomeServer.java)
-    web/                Home page (index.html), icon, manifest, backgrounds
-  apps/
-    stash/              Stash: a project of its own
-      README.md
-      app.properties    which class starts the app
-      src/stash/        Java code
-      web/              page, icon (add js/, css/, images/ as it grows)
-      data/             saved data and photos (not in git)
-```
-
-### Adding an app
-
-1. Make a folder `apps/<name>` (lowercase, it becomes the address `/<name>/`).
-2. Put Java code in `apps/<name>/src/<name>/` with a class that implements
-   `home.HomeServer.App` (see `apps/stash/src/stash/StashApp.java`).
-3. Put its pages in `apps/<name>/web/` with an `icon.png`. Use relative links
-   (`api/...`, not `/api/...`) so it works under its address.
-4. Add `apps/<name>/app.properties` with `class=<name>.<YourClass>`.
-5. Run `run.bat`. It builds every app and adds a button for it on the Home page. The one
-   offline service worker at `/sw.js` covers it automatically.
-
-Keep the app's saved data in `apps/<name>/data/` (the `appDir` passed to `start`).
+The code is a Maven project: open the folder in IntelliJ as a Maven project. Folder layout
+and the rules every app follows are in [STRUCTURE.md](STRUCTURE.md). Run the tests with
+`mvnw test`.
