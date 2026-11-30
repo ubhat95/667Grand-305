@@ -99,7 +99,7 @@ searches that saved copy. Adding and editing come back once you reach the comput
   lib/                  shared libraries (SQLite driver)
   host/                 the shared server and the Home page
     src/home/           server code (HomeServer.java)
-    web/                Home icon, manifest, backgrounds
+    web/                Home page (index.html), icon, manifest, backgrounds
   apps/
     stash/              Stash: a project of its own
       README.md

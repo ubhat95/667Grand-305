@@ -193,41 +193,9 @@ public class HomeServer {
             list.append("<a class=\"app\" href=\"/").append(app.path()).append("/\"><img src=\"/").append(app.path())
                 .append("/icon.png\" alt=\"\"><span><b>").append(html(app.title())).append("</b><small>")
                 .append(html(app.blurb())).append("</small></span></a>");
-        String page = """
-            <!doctype html><html lang="en"><head><meta charset="utf-8">
-            <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-            <title>Home apps</title>
-            <meta name="apple-mobile-web-app-capable" content="yes">
-            <meta name="mobile-web-app-capable" content="yes">
-            <meta name="apple-mobile-web-app-title" content="Home">
-            <meta name="theme-color" content="#eef1f4">
-            <link rel="apple-touch-icon" href="/icon.png">
-            <link rel="manifest" href="/manifest.json">
-            <style>
-              /* Phone: ocean waves. Computer (wide screen): the pink mountain scene. */
-              :root { color-scheme: light; --ink:#10283a; --muted:#4b6070; }
-              * { box-sizing: border-box; }
-              html { min-height:100%%; background:#7fd8ee; }
-              body { margin:0; min-height:100vh; min-height:100dvh; color:var(--ink);
-                     font:17px/1.4 -apple-system, system-ui, sans-serif;
-                     background: url(/bg-waves.svg) bottom / 100%% 42%% no-repeat, linear-gradient(#bdf0ff, #7fd8ee); }
-              @media (min-width: 760px) {
-                html { background:#f2d6d2; }
-                body { background: url(/bg-wide.webp) center bottom / cover no-repeat fixed, #f2d6d2; }
-              }
-              main { max-width:520px; margin:0 auto; padding:calc(24px + env(safe-area-inset-top)) 16px 32px; }
-              h1 { font-size:28px; letter-spacing:-0.02em; margin:0 0 20px; }
-              .app { display:flex; align-items:center; gap:14px; background:rgba(255,255,255,.88);
-                     -webkit-backdrop-filter:blur(10px); backdrop-filter:blur(10px); box-shadow:0 2px 10px rgba(16,40,58,.10); color:inherit; text-decoration:none;
-                     padding:14px 16px; border-radius:16px; margin-bottom:12px; }
-              .app:active { opacity:.7; }
-              .app img { width:56px; height:56px; border-radius:13px; flex:none; }
-              .app b { display:block; font-size:19px; }
-              .app small { display:block; color:var(--muted); font-size:15px; margin-top:2px; }
-            </style>
-            <script>if ('serviceWorker' in navigator) navigator.serviceWorker.register('/sw.js').catch(() => {});</script>
-            </head><body><main><h1>Home apps</h1>%s</main></body></html>
-            """.formatted(list);
+        // The page itself is host/web/index.html (read each time, so edits show on refresh).
+        String page = Files.readString(web.resolve("index.html"), StandardCharsets.UTF_8)
+            .replace("<!-- APPS -->", list.toString());
         send(ex, 200, "text/html; charset=utf-8", page.getBytes(StandardCharsets.UTF_8));
     }
 
